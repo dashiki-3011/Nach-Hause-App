@@ -18,5 +18,20 @@ export function liftsByDistance(from: LatLon): { lift: Lift; distance: number }[
   return lifts.map((lift) => ({ lift, distance: distanceM(from, lift) })).sort((a, b) => a.distance - b.distance);
 }
 
+const fold = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+/** True if every word of the query occurs in the lift's name or type; accents and case are ignored. */
+export function matchesLift(lift: Lift, query: string): boolean {
+  const hay = fold(`${lift.name} ${lift.type}`);
+  return fold(query)
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((word) => hay.includes(word));
+}
+
 export const pisteLines = data.pistes.map((p) => ({ difficulty: p.d, line: p.c as Pair[] }));
 export const liftLines = data.lifts.map((l) => ({ id: l.id, line: l.c as Pair[] }));

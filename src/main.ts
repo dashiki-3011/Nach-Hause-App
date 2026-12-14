@@ -1,7 +1,7 @@
 import './style.css';
 import { Announcer, ARRIVAL_M } from './announcer';
 import { bearingDeg, compassPhrase, distanceM, formatDistance, relativeAngle, relativePhrase, type LatLon } from './geo';
-import { liftsByDistance, lifts, type Lift } from './lifts';
+import { liftsByDistance, lifts, matchesLift, type Lift } from './lifts';
 import { PisteMap } from './map';
 import { lookupAddress } from './geocode';
 import { requestCompass, watchCompass, type CompassPermission } from './sensors';
@@ -331,6 +331,7 @@ function liftTarget(l: Lift): Target {
 
 function openLifts(): void {
   liftsFrom = null;
+  $<HTMLInputElement>('lift-search').value = '';
   renderLifts();
   show('lifts');
   if (!('geolocation' in navigator)) {
@@ -365,10 +366,17 @@ function renderLifts(): void {
   nearest.disabled = !liftsFrom;
   nearest.textContent = liftsFrom ? `Nächster Lift: ${entries[0].lift.name} · ${formatDistance(entries[0].distance!)}` : 'Standort wird gesucht …';
   nearest.onclick = liftsFrom ? () => chooseLift(entries[0].lift) : null;
-  $('lifts-msg').textContent = liftsFrom && entries[0].distance! > 20_000 ? 'Du bist weit weg von Val Thorens.' : '';
+  // The search narrows the list only; "Nächster Lift" always means the nearest of all.
+  const query = $<HTMLInputElement>('lift-search').value;
+  const shown = entries.filter(({ lift }) => matchesLift(lift, query));
+  $('lifts-msg').textContent = !shown.length
+    ? 'Kein Lift mit diesem Namen gefunden.'
+    : liftsFrom && entries[0].distance! > 20_000
+      ? 'Du bist weit weg von Val Thorens.'
+      : '';
 
   list.replaceChildren(
-    ...entries.map(({ lift, distance }) => {
+    ...shown.map(({ lift, distance }) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'btn';
@@ -583,6 +591,7 @@ $('btn-fix-perm').addEventListener('click', () => {
   openSetup();
 });
 $('btn-lift').addEventListener('click', openLifts);
+$('lift-search').addEventListener('input', renderLifts);
 $('btn-lifts-back').addEventListener('click', () => {
   closeLifts();
   show('home');

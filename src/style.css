@@ -245,6 +245,28 @@ p {
   text-align: left;
 }
 
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+input[type='search'] {
+  appearance: none;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 18px;
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--fg);
+  font: inherit;
+}
+
+input[type='search']::placeholder {
+  color: var(--muted);
+}
+
 textarea {
   width: 100%;
   padding: 12px;
