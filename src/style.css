@@ -491,3 +491,11 @@ dialog#ask::backdrop {
   text-align: center;
   white-space: pre-line;
 }
+
+#install-msg {
+  white-space: pre-line;
+}
+
+#install-status:empty {
+  display: none;
+}

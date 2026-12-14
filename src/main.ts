@@ -4,6 +4,7 @@ import { bearingDeg, compassPhrase, distanceM, formatDistance, relativeAngle, re
 import { liftsByDistance, lifts, matchesLift, type Lift } from './lifts';
 import { PisteMap } from './map';
 import { lookupAddress } from './geocode';
+import { installHelp, installState, platformFor, promptInstall, watchInstall } from './install';
 import { findRoute, routeSentence, type Route, type RouteMode } from './route';
 import { requestCompass, watchCompass, type CompassPermission } from './sensors';
 import { say, silence, unlock } from './sound';
@@ -645,6 +646,31 @@ function finishSetup(): void {
   }
 }
 
+// ---------- install ----------
+
+const platform = platformFor(navigator.userAgent, navigator.maxTouchPoints);
+
+function renderInstall(): void {
+  const state = installState();
+  $('btn-install').hidden = state === 'installed';
+  $('install-status').textContent = state === 'installed' ? '✓ Die App ist auf diesem Gerät installiert.' : '';
+  $('install-status').className = state === 'installed' ? 'ok' : '';
+  if (state === 'installed') $('install-msg').textContent = '';
+}
+
+/** Android: opens the browser's install dialog. iPhone and others: shows the steps, there is no dialog to open. */
+async function install(): Promise<void> {
+  if (installState() === 'prompt') {
+    const accepted = await promptInstall();
+    $('install-msg').textContent = accepted ? 'Die App wird installiert und erscheint gleich auf dem Home-Bildschirm.' : 'Abgebrochen. Du kannst es jederzeit noch einmal versuchen.';
+  } else {
+    $('install-msg').textContent = installHelp(platform, navigator.userAgent);
+  }
+  renderInstall();
+}
+
+watchInstall(renderInstall);
+
 // ---------- settings ----------
 
 function renderSettings(): void {
@@ -656,6 +682,8 @@ function renderSettings(): void {
   $('set-home-msg').textContent = '';
   $('address-msg').textContent = '';
   $('reset-msg').textContent = '';
+  $('install-msg').textContent = '';
+  renderInstall();
   $('defaults-status').textContent = `Weg: ${MODE_NAME[settings.routeMode]} · Ton: ${settings.muted ? 'aus' : 'an'} · Ansicht: ${settings.view === 'map' ? 'Karte' : 'Pfeil'}`;
 }
 
@@ -783,6 +811,7 @@ $('btn-piste').addEventListener('click', () => {
 $('btn-mode-short').addEventListener('click', () => void setRouteMode('short'));
 $('btn-mode-easy').addEventListener('click', () => void setRouteMode('easy'));
 $('btn-reset').addEventListener('click', () => void resetDefaults());
+$('btn-install').addEventListener('click', () => void install());
 $('btn-lift').addEventListener('click', openLifts);
 $('lift-search').addEventListener('input', renderLifts);
 $('btn-lifts-back').addEventListener('click', () => {
