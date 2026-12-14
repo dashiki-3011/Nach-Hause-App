@@ -30,7 +30,7 @@ Die App braucht eine HTTPS-Adresse, sonst liefert iOS weder Standort noch Kompas
 
 ## Weg zum Lift
 
-Bei einem Lift als Ziel schlägt die App vor, über welche Pisten und Lifte man dorthin kommt (`src/route.ts`). Pisten werden bergab befahren, Lifte von der Tal- zur Bergstation; leichte Pisten werden bevorzugt, schwarze nur genommen, wenn es keinen anderen Weg gibt. Der Vorschlag stammt aus OpenStreetMap-Daten und kennt keine Sperrungen.
+Bei einem Lift als Ziel schlägt die App vor, über welche Pisten und Lifte man dorthin kommt (`src/route.ts`). Pisten werden bergab befahren, Lifte von der Tal- zur Bergstation; vorgeschlagen wird der kürzeste Weg nach Strecke, unabhängig von der Schwierigkeit, also auch über rote und schwarze Pisten. Der Vorschlag stammt aus OpenStreetMap-Daten und kennt keine Sperrungen.
 
 Auf Android öffnet der Routen-Button Google Maps, sonst Apple Karten.
 

@@ -38,9 +38,10 @@ describe('routeToLift', () => {
     expect(r.steps).toEqual([]);
   });
 
-  it('avoids black pistes where an easier way exists', () => {
-    const r = routeToLift(village, lift('Moraine').id)!;
-    expect(r.steps.some((s) => s.colour === 'schwarz')).toBe(false);
+  it('takes the shortest way even over a black piste: Rosaël via Cime Caron', () => {
+    const r = routeToLift(village, lift('Rosaël').id)!;
+    expect(r.lifts).toEqual(['Gondel Caron', 'Seilbahn Cime Caron']);
+    expect(r.steps.some((s) => s.colour === 'schwarz')).toBe(true);
   });
 
   it('returns null far away from any piste', () => {

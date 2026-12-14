@@ -262,6 +262,9 @@ function renderRoute(): void {
   );
   items.push(item('lift', `🏁 ${target!.name}`));
   if (!route.lifts.length) items.unshift(item('piste', 'Ohne weiteren Lift erreichbar:'));
+  // The shortest way may be a hard one: say so before she sets off.
+  const hardest = route.steps.some((s) => s.colour === 'schwarz') ? 'schwarze' : route.steps.some((s) => s.colour === 'rot') ? 'rote' : null;
+  if (hardest) items.unshift(item('bad', `⚠️ Kürzester Weg, enthält ${hardest} Pisten.`));
   list.replaceChildren(...items);
 }
 

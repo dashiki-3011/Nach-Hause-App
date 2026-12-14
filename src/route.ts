@@ -46,10 +46,12 @@ export interface Route {
 }
 
 const COLOUR: Record<string, string> = { novice: 'grün', easy: 'blau', intermediate: 'rot', advanced: 'schwarz' };
-// Harder pistes cost more, so the route prefers easy ones and takes black only when nothing else leads there.
-const EFFORT: Record<string, number> = { novice: 1, easy: 1, intermediate: 1.6, advanced: 6, unknown: 2 };
+// The route is the shortest one by distance: every piste counts the same,
+// whatever its difficulty, so red and black pistes are used when they are shorter.
+const EFFORT: Record<string, number> = { novice: 1, easy: 1, intermediate: 1, advanced: 1, unknown: 1 };
 const WALK_EFFORT = 3;
-const LIFT_BASE_COST = 250;
+// A lift counts with its full length plus a little for getting on and off.
+const LIFT_BASE_COST = 100;
 const LINK_STATION_M = 120;
 const LINK_PISTE_M = 40;
 const START_RADIUS_M = [200, 600];
@@ -139,7 +141,7 @@ function build(): Graph {
     const bottom = addNode(bottomFirst ? c[0] : c[c.length - 1], `lift${l.id}b`);
     const top = addNode(bottomFirst ? c[c.length - 1] : c[0], `lift${l.id}t`);
     const m = dist(nodes[bottom], nodes[top]);
-    link(bottom, top, 'lift', li, m, LIFT_BASE_COST + m * 0.3);
+    link(bottom, top, 'lift', li, m, LIFT_BASE_COST + m);
     liftBottom.set(l.id, bottom);
     stations.push({ li, bottom, top });
   });
