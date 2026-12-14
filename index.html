@@ -56,6 +56,7 @@
         <p id="distance" aria-live="off">…</p>
         <p id="direction"></p>
         <p id="warning" role="alert" hidden></p>
+        <button id="btn-fix-perm" class="btn primary" type="button" hidden>Standort erlauben – so geht's</button>
         <p id="status" class="hint"></p>
         <a id="btn-maps" class="btn primary" target="_blank" rel="noopener">Route in Apple Karten</a>
         <div class="row">
@@ -75,6 +76,28 @@
         <p class="hint small">Ziel ist jeweils die Talstation. Daten: © OpenStreetMap-Mitwirkende.</p>
       </section>
 
+      <!-- Freigaben -->
+      <section id="screen-setup" class="screen" hidden>
+        <h2>Freigaben</h2>
+        <p class="hint">
+          Die App braucht zwei Freigaben. Tippe nacheinander auf die beiden gelben Buttons. Das iPhone fragt dann nach: dort
+          <strong>„Erlauben"</strong> wählen.
+        </p>
+        <div class="card">
+          <h3>1. Standort <span id="perm-geo-state"></span></h3>
+          <p class="hint small">Damit die App weiß, wo du bist.</p>
+          <button id="btn-perm-geo" class="btn primary" type="button">Standort erlauben</button>
+          <p id="perm-geo-msg" class="hint" role="status"></p>
+        </div>
+        <div class="card">
+          <h3>2. Kompass <span id="perm-compass-state"></span></h3>
+          <p class="hint small">Damit der Pfeil in die richtige Richtung zeigt. Das iPhone nennt das „Bewegung und Ausrichtung".</p>
+          <button id="btn-perm-compass" class="btn primary" type="button">Kompass erlauben</button>
+          <p id="perm-compass-msg" class="hint" role="status"></p>
+        </div>
+        <button id="btn-setup-done" class="btn" type="button">Weiter</button>
+      </section>
+
       <!-- Einstellungen -->
       <section id="screen-settings" class="screen" hidden>
         <h2>Einstellungen</h2>
@@ -90,6 +113,10 @@
           <textarea id="address" rows="3" autocomplete="street-address" placeholder="Straße und Hausnummer, PLZ Ort, Land"></textarea>
           <button id="btn-save-address" class="btn" type="button">Adresse speichern</button>
           <p id="address-msg" class="hint" role="status"></p>
+        </div>
+        <div class="card">
+          <h3>Freigaben</h3>
+          <button id="btn-open-setup" class="btn" type="button">Standort und Kompass prüfen</button>
         </div>
         <div class="card">
           <h3>Ton</h3>

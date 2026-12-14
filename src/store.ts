@@ -10,6 +10,8 @@ export interface Settings {
   home: Home;
   muted: boolean;
   view: 'arrow' | 'map';
+  /** The guided permission screen has been completed once. */
+  setupDone: boolean;
 }
 
 const KEY = 'nach-hause.v1';
@@ -19,12 +21,12 @@ export function loadSettings(): Settings {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const s = JSON.parse(raw) as Partial<Settings>;
-      return { home: s.home ?? {}, muted: s.muted === true, view: s.view === 'map' ? 'map' : 'arrow' };
+      return { home: s.home ?? {}, muted: s.muted === true, view: s.view === 'map' ? 'map' : 'arrow', setupDone: s.setupDone === true };
     }
   } catch {
     // unreadable storage: start fresh
   }
-  return { home: {}, muted: false, view: 'arrow' };
+  return { home: {}, muted: false, view: 'arrow', setupDone: false };
 }
 
 export function saveSettings(s: Settings): void {

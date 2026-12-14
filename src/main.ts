@@ -15,17 +15,17 @@ const GEO_OPTIONS: PositionOptions = { enableHighAccuracy: true, maximumAge: 200
 
 // ---------- screens ----------
 
-type Screen = 'home' | 'nav' | 'settings' | 'lifts';
+type Screen = 'home' | 'nav' | 'settings' | 'lifts' | 'setup';
 
 function show(screen: Screen): void {
-  for (const s of ['home', 'nav', 'settings', 'lifts'] as const) $(`screen-${s}`).hidden = s !== screen;
+  for (const s of ['home', 'nav', 'settings', 'lifts', 'setup'] as const) $(`screen-${s}`).hidden = s !== screen;
   window.scrollTo(0, 0);
 }
 
 function renderHome(): void {
-  const ready = hasHome(settings.home);
+  const ready = settings.setupDone && hasHome(settings.home);
   $('go-label').textContent = ready ? 'Nach Hause' : "Los geht's";
-  $('home-hint').textContent = ready ? '' : 'Zuerst festlegen, wo Zuhause ist.';
+  $('home-hint').textContent = ready ? '' : 'Einmal einrichten: Freigaben erteilen und Zuhause festlegen.';
 }
 
 function renderMute(): void {
@@ -260,6 +260,8 @@ function renderNav(): void {
     warning.textContent = msg ?? '';
   };
 
+  $('btn-fix-perm').hidden = !(target && !fix && geoDenied);
+
   if (!target) {
     warn(null);
     paint('', '', '', 'Für den Pfeil fehlt der gespeicherte Standort von Zuhause. Die Route gibt es in Apple Karten.');
@@ -267,7 +269,7 @@ function renderNav(): void {
   }
 
   if (!fix) {
-    warn(geoDenied ? 'Standort nicht freigegeben. In den iPhone-Einstellungen unter Datenschutz → Ortungsdienste erlauben.' : null);
+    warn(geoDenied ? 'Das iPhone gibt der App den Standort nicht frei.' : null);
     paint('…', '', '', geoDenied ? 'Kein Standort' : 'Standort wird gesucht …');
     return;
   }
@@ -386,6 +388,89 @@ function chooseLift(l: Lift): void {
   startNav(liftTarget(l));
 }
 
+// ---------- permissions ----------
+
+const GEO_DENIED_HELP = `Das iPhone hat den Standort abgelehnt. So erlaubst du ihn:
+1. iPhone-Einstellungen öffnen.
+2. „Datenschutz & Sicherheit" → „Ortungsdienste".
+3. Ortungsdienste einschalten.
+4. In der Liste „Safari-Websites" antippen und „Beim Verwenden der App" wählen.
+5. Diese App ganz schließen, neu öffnen und hier noch einmal tippen.`;
+
+const COMPASS_DENIED_HELP = `Das iPhone hat den Kompass abgelehnt. Es fragt erst wieder, wenn die App neu gestartet wurde:
+1. Diese App ganz schließen (vom unteren Rand hochwischen und die App nach oben wegschieben).
+2. App neu öffnen, „Einstellungen" → „Standort und Kompass prüfen".
+3. Noch einmal auf „Kompass erlauben" tippen und „Erlauben" wählen.`;
+
+function setPermState(which: 'geo' | 'compass', ok: boolean | null, msg: string): void {
+  const state = $(`perm-${which}-state`);
+  state.textContent = ok === null ? '' : ok ? '✓ erlaubt' : '✗ fehlt';
+  state.className = ok ? 'ok' : 'bad';
+  $(`perm-${which}-msg`).textContent = msg;
+  if (ok) $(`btn-perm-${which}`).classList.remove('primary');
+}
+
+function openSetup(): void {
+  setPermState('geo', null, '');
+  setPermState('compass', null, '');
+  $('btn-perm-geo').classList.add('primary');
+  $('btn-perm-compass').classList.add('primary');
+  show('setup');
+  // Where the browser can tell without asking, show what is already allowed.
+  void navigator.permissions
+    ?.query({ name: 'geolocation' })
+    .then((p) => {
+      if (p.state === 'granted') setPermState('geo', true, '');
+      else if (p.state === 'denied') setPermState('geo', false, GEO_DENIED_HELP);
+    })
+    .catch(() => {});
+}
+
+/** Asking for a position is what makes iOS show its location dialog. */
+function askLocation(): void {
+  if (!('geolocation' in navigator)) {
+    setPermState('geo', false, 'Dieses Gerät liefert keinen Standort.');
+    return;
+  }
+  const btn = $<HTMLButtonElement>('btn-perm-geo');
+  btn.disabled = true;
+  setPermState('geo', null, 'Im Fenster des iPhones jetzt „Erlauben" wählen …');
+  navigator.geolocation.getCurrentPosition(
+    () => {
+      btn.disabled = false;
+      setPermState('geo', true, '');
+    },
+    (e) => {
+      btn.disabled = false;
+      if (e.code === e.PERMISSION_DENIED) setPermState('geo', false, GEO_DENIED_HELP);
+      // Allowed, but no fix yet (indoors): the permission itself is fine.
+      else setPermState('geo', true, 'Erlaubt. Gerade ist noch kein Standort zu finden; draußen klappt es.');
+    },
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
+  );
+}
+
+/** Must run inside the tap: iOS only shows the motion dialog then. */
+function askCompass(): void {
+  setPermState('compass', null, 'Im Fenster des iPhones jetzt „Erlauben" wählen …');
+  void requestCompass().then((p) => {
+    if (p === 'granted') setPermState('compass', true, '');
+    else if (p === 'denied') setPermState('compass', false, COMPASS_DENIED_HELP);
+    else setPermState('compass', false, 'Dieses Gerät hat keinen Kompass. Der Pfeil erscheint dann, sobald du ein paar Schritte gehst.');
+  });
+}
+
+function finishSetup(): void {
+  settings.setupDone = true;
+  saveSettings(settings);
+  renderHome();
+  if (hasHome(settings.home)) show('home');
+  else {
+    renderSettings();
+    show('settings');
+  }
+}
+
 // ---------- settings ----------
 
 function renderSettings(): void {
@@ -478,7 +563,8 @@ function saveAddress(): void {
 
 $('btn-go').addEventListener('click', () => {
   const h = settings.home;
-  if (hasHome(h)) startNav(hasCoords(h) ? { name: 'Zuhause', kind: 'home', lat: h.lat, lon: h.lon } : null);
+  if (!settings.setupDone) openSetup();
+  else if (hasHome(h)) startNav(hasCoords(h) ? { name: 'Zuhause', kind: 'home', lat: h.lat, lon: h.lon } : null);
   else {
     renderSettings();
     show('settings');
@@ -487,6 +573,14 @@ $('btn-go').addEventListener('click', () => {
 $('btn-settings').addEventListener('click', () => {
   renderSettings();
   show('settings');
+});
+$('btn-perm-geo').addEventListener('click', askLocation);
+$('btn-perm-compass').addEventListener('click', askCompass);
+$('btn-setup-done').addEventListener('click', finishSetup);
+$('btn-open-setup').addEventListener('click', openSetup);
+$('btn-fix-perm').addEventListener('click', () => {
+  stopNav();
+  openSetup();
 });
 $('btn-lift').addEventListener('click', openLifts);
 $('btn-lifts-back').addEventListener('click', () => {

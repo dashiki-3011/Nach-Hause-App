@@ -361,3 +361,17 @@ textarea {
   font-weight: 500;
   white-space: nowrap;
 }
+
+/* Permission screen */
+.ok {
+  color: #7be495;
+}
+
+.bad {
+  color: var(--warn);
+}
+
+#screen-setup .hint {
+  text-align: left;
+  white-space: pre-line;
+}
