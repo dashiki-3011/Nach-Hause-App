@@ -22,6 +22,8 @@ Die App braucht eine HTTPS-Adresse, sonst liefert iOS weder Standort noch Kompas
 3. App vom Home-Bildschirm starten, Einstellungen öffnen, am Eingang der Unterkunft "Hier ist mein Zuhause" tippen und die Adresse für Apple Karten eintragen.
 4. "Nach Hause" tippen und Standort sowie Kompass (Bewegung und Ausrichtung) erlauben.
 
+Eine bebilderte Anleitung für Anwender liegt unter `public/anleitung/` und ist in der App über „Hilfe" auf der Startseite erreichbar.
+
 ## Anpassen
 
 - **Startsound:** `public/sounds/start.wav` ist eine künstliche, kratzige Stimme, die „nach Hause" sagt, erzeugt auf dem Mac mit `npm run voice` (andere Systemstimme: `npm run voice -- Anna`). Für eine eigene Aufnahme die Datei unter demselben Namen ersetzen. Die erste Ansage folgt nach einer kurzen Pause.

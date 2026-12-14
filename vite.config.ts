@@ -10,6 +10,10 @@ export default defineConfig({
       includeAssets: ['icon.svg', 'apple-touch-icon.png', 'sounds/*'],
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,wav,mp3,m4a}'],
+        // The setup guide is a separate page: not cached for offline use, and
+        // the service worker must not answer it with the app itself.
+        globIgnores: ['anleitung/**'],
+        navigateFallbackDenylist: [/\/anleitung\//],
       },
       manifest: {
         name: 'Nach Hause',

@@ -499,3 +499,11 @@ dialog#ask::backdrop {
 #install-status:empty {
   display: none;
 }
+
+/* Link to the setup guide at the bottom of the start screen */
+.btn.help {
+  min-height: 64px;
+  border-style: dashed;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
