@@ -4,7 +4,7 @@ import { bearingDeg, compassPhrase, distanceM, formatDistance, relativeAngle, re
 import { liftsByDistance, lifts, matchesLift, type Lift } from './lifts';
 import { PisteMap } from './map';
 import { lookupAddress } from './geocode';
-import { routeSentence, routeToLift, type Route } from './route';
+import { findRoute, routeSentence, type Route, type RouteMode } from './route';
 import { requestCompass, watchCompass, type CompassPermission } from './sensors';
 import { say, silence, unlock } from './sound';
 import { hasCoords, hasHome, loadSettings, mapsAppFor, mapsUrl, saveSettings } from './store';
@@ -28,6 +28,7 @@ function show(screen: Screen): void {
 function renderHome(): void {
   const ready = settings.setupDone && hasHome(settings.home);
   $('go-label').textContent = ready ? 'Nach Hause' : "Los geht's";
+  renderPisteSwitch();
   $('home-hint').textContent = ready ? '' : 'Einmal einrichten: Freigaben erteilen und Zuhause festlegen.';
 }
 
@@ -46,6 +47,42 @@ function toggleMute(): void {
   renderMute();
 }
 
+// ---------- "Auf der Piste" ----------
+
+const PISTE_MIN_DISTANCE_M = 500;
+let onPiste = false;
+let pisteChosenByHand = false;
+
+function renderPisteSwitch(): void {
+  const b = $('btn-piste');
+  b.hidden = !(settings.setupDone && hasCoords(settings.home));
+  b.textContent = `⛷ Auf der Piste: ${onPiste ? 'an' : 'aus'}`;
+  b.setAttribute('aria-pressed', String(onPiste));
+}
+
+/**
+ * Sets the switch by itself each time the app is opened: on when home is more
+ * than 500 m away and can be reached over pistes and lifts. A tap overrides
+ * this until the app is opened again.
+ */
+function presetPisteSwitch(): void {
+  pisteChosenByHand = false;
+  onPiste = false;
+  renderPisteSwitch();
+  const home = settings.home;
+  if (!settings.setupDone || !hasCoords(home) || !('geolocation' in navigator)) return;
+  navigator.geolocation.getCurrentPosition(
+    (p) => {
+      if (pisteChosenByHand || navActive) return;
+      const here = { lat: p.coords.latitude, lon: p.coords.longitude };
+      onPiste = p.coords.accuracy <= 100 && distanceM(here, home) > PISTE_MIN_DISTANCE_M && findRoute(here, { point: home }) !== null;
+      renderPisteSwitch();
+    },
+    () => {},
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
+  );
+}
+
 // ---------- navigation ----------
 
 interface Target extends LatLon {
@@ -53,6 +90,8 @@ interface Target extends LatLon {
   kind: 'home' | 'lift';
   /** Set for lifts: lets the app suggest which lifts lead there. */
   liftId?: number;
+  /** Home only: she is on the piste, so suggest the way over pistes and lifts. */
+  viaPistes?: boolean;
 }
 
 interface Fix extends LatLon {
@@ -71,6 +110,7 @@ let pisteMap: PisteMap | null = null;
 let route: Route | null = null;
 let routeFrom: LatLon | null = null;
 let routeSpoken = false;
+let routeMode: RouteMode = 'short';
 let navStartedAt = 0;
 let fix: Fix | null = null;
 let geoDenied = false;
@@ -119,6 +159,7 @@ function startNav(to: Target | null): void {
   route = null;
   routeFrom = null;
   routeSpoken = false;
+  routeMode = 'short'; // the shortest way is always the default
   renderRoute();
 
   // Maps apps only know roads: offered for home, not for lifts.
@@ -220,12 +261,17 @@ function tick(): void {
 
 const ROUTE_COLOURS: Record<string, string> = { grün: '#2e9d48', blau: '#1f6fe5', rot: '#d92b2b', schwarz: '#111111' };
 
-/** Recomputes the way to a lift on the first fix and after every 150 m of movement. */
+/** True when the target is reached over pistes and lifts: any lift, or home with "Auf der Piste" on. */
+function routed(t: Target | null): t is Target {
+  return !!t && (t.liftId !== undefined || t.viaPistes === true);
+}
+
+/** Recomputes the way on the first fix and after every 150 m of movement. */
 function updateRoute(here: LatLon, accuracy: number): void {
-  if (!target || target.liftId === undefined || accuracy > POOR_ACCURACY_M) return;
+  if (!routed(target) || accuracy > POOR_ACCURACY_M) return;
   if (routeFrom && distanceM(routeFrom, here) < 150) return;
   routeFrom = here;
-  route = routeToLift(here, target.liftId);
+  route = findRoute(here, target.liftId !== undefined ? { liftId: target.liftId } : { point: target }, routeMode);
   renderRoute();
   if (mapVisible()) pisteMap?.setRoute(route?.segments ?? null);
 }
@@ -233,7 +279,10 @@ function updateRoute(here: LatLon, accuracy: number): void {
 function renderRoute(): void {
   const box = $('route');
   const list = $('route-steps');
-  box.hidden = !target || target.liftId === undefined || !routeFrom;
+  box.hidden = !routed(target) || !routeFrom;
+  $('route-title').textContent = target?.kind === 'home' ? 'Weg nach Hause' : 'Weg zum Lift';
+  $('btn-mode-short').setAttribute('aria-pressed', String(routeMode === 'short'));
+  $('btn-mode-easy').setAttribute('aria-pressed', String(routeMode === 'easy'));
   if (box.hidden) {
     $('route-only-hint').hidden = true;
     return;
@@ -260,12 +309,20 @@ function renderRoute(): void {
   const items = route.steps.map((s) =>
     s.kind === 'lift' ? item('lift', `🚡 ${s.label}`) : item('piste', s.colour ? `${s.label} (${s.colour})` : s.label, s.colour ? ROUTE_COLOURS[s.colour] : '#7a7a7a'),
   );
-  items.push(item('lift', `🏁 ${target!.name}`));
+  items.push(item('lift', `${target!.kind === 'home' ? '🏠' : '🏁'} ${target!.name}`));
   if (!route.lifts.length) items.unshift(item('piste', 'Ohne weiteren Lift erreichbar:'));
   // The shortest way may be a hard one: say so before she sets off.
   const hardest = route.steps.some((s) => s.colour === 'schwarz') ? 'schwarze' : route.steps.some((s) => s.colour === 'rot') ? 'rote' : null;
-  if (hardest) items.unshift(item('bad', `⚠️ Kürzester Weg, enthält ${hardest} Pisten.`));
+  if (hardest) items.unshift(item('bad', `⚠️ ${routeMode === 'short' ? 'Kürzester Weg, enthält' : 'Enthält'} ${hardest} Pisten.`));
   list.replaceChildren(...items);
+}
+
+function setRouteMode(mode: RouteMode): void {
+  if (mode === routeMode) return;
+  routeMode = mode;
+  routeFrom = null;
+  if (fix) updateRoute(fix, fix.accuracy);
+  else renderRoute();
 }
 
 function mapVisible(): boolean {
@@ -385,10 +442,11 @@ function renderNav(): void {
 }
 
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && navActive) {
+  if (document.visibilityState !== 'visible') return;
+  if (navActive) {
     void keepScreenOn();
     renderNav();
-  }
+  } else if (!$('screen-home').hidden) presetPisteSwitch();
 });
 
 // ---------- lifts ----------
@@ -643,7 +701,7 @@ function saveAddress(): void {
 $('btn-go').addEventListener('click', () => {
   const h = settings.home;
   if (!settings.setupDone) openSetup();
-  else if (hasHome(h)) startNav(hasCoords(h) ? { name: 'Zuhause', kind: 'home', lat: h.lat, lon: h.lon } : null);
+  else if (hasHome(h)) startNav(hasCoords(h) ? { name: 'Zuhause', kind: 'home', lat: h.lat, lon: h.lon, viaPistes: onPiste } : null);
   else {
     renderSettings();
     show('settings');
@@ -661,6 +719,13 @@ $('btn-fix-perm').addEventListener('click', () => {
   stopNav();
   openSetup();
 });
+$('btn-piste').addEventListener('click', () => {
+  onPiste = !onPiste;
+  pisteChosenByHand = true;
+  renderPisteSwitch();
+});
+$('btn-mode-short').addEventListener('click', () => setRouteMode('short'));
+$('btn-mode-easy').addEventListener('click', () => setRouteMode('easy'));
 $('btn-lift').addEventListener('click', openLifts);
 $('lift-search').addEventListener('input', renderLifts);
 $('btn-lifts-back').addEventListener('click', () => {
@@ -683,3 +748,4 @@ $('btn-back').addEventListener('click', () => {
 $('address-label').textContent = `Adresse für ${mapsName}`;
 renderHome();
 renderMute();
+presetPisteSwitch();

@@ -12,7 +12,8 @@ type Kind = 'piste' | 'lift' | 'walk';
 
 interface Edge {
   to: number;
-  cost: number;
+  /** Cost per routing mode: [shortest, easiest]. */
+  cost: [number, number];
   metres: number;
   kind: Kind;
   /** Index into data.pistes or data.lifts; -1 for walking links. */
@@ -46,12 +47,13 @@ export interface Route {
 }
 
 const COLOUR: Record<string, string> = { novice: 'grün', easy: 'blau', intermediate: 'rot', advanced: 'schwarz' };
-// The route is the shortest one by distance: every piste counts the same,
-// whatever its difficulty, so red and black pistes are used when they are shorter.
-const EFFORT: Record<string, number> = { novice: 1, easy: 1, intermediate: 1, advanced: 1, unknown: 1 };
+/** 'short': least distance, whatever the difficulty. 'easy': prefers easy pistes, black only as a last resort. */
+export type RouteMode = 'short' | 'easy';
+const MODE_INDEX: Record<RouteMode, 0 | 1> = { short: 0, easy: 1 };
+// Easiest mode: harder pistes cost more per metre. Shortest mode: every metre counts the same.
+const EASY_EFFORT: Record<string, number> = { novice: 1, easy: 1, intermediate: 1.6, advanced: 6, unknown: 2 };
 const WALK_EFFORT = 3;
-// A lift counts with its full length plus a little for getting on and off.
-const LIFT_BASE_COST = 100;
+const HOME_RADIUS_M = 400;
 const LINK_STATION_M = 120;
 const LINK_PISTE_M = 40;
 const START_RADIUS_M = [200, 600];
@@ -88,14 +90,14 @@ function build(): Graph {
     }
     return i;
   };
-  const link = (from: number, to: number, kind: Kind, ref: number, metres: number, cost: number) => {
-    if (from !== to) edges[from].push({ to, cost, metres, kind, ref });
+  const link = (from: number, to: number, kind: Kind, ref: number, metres: number, cost: number | [number, number]) => {
+    if (from !== to) edges[from].push({ to, cost: typeof cost === 'number' ? [cost, cost] : cost, metres, kind, ref });
   };
 
   // Pistes: shared OSM nodes have identical coordinates and merge into one graph node.
   data.pistes.forEach((p, pi) => {
     const c = p.c as Pair[];
-    const effort = EFFORT[p.d] ?? EFFORT.unknown;
+    const easy = EASY_EFFORT[p.d] ?? EASY_EFFORT.unknown;
     const flat = 'f' in p && p.f === 1;
     let prev = -1;
     c.forEach((pt, i) => {
@@ -106,8 +108,8 @@ function build(): Graph {
       (grid.get(cell) ?? grid.set(cell, []).get(cell)!).push(entry);
       if (i > 0) {
         const m = dist(c[i - 1], pt);
-        link(prev, n, 'piste', pi, m, m * effort);
-        if (flat) link(n, prev, 'piste', pi, m, m * effort * 1.5);
+        link(prev, n, 'piste', pi, m, [m, m * easy]);
+        if (flat) link(n, prev, 'piste', pi, m, [m * 1.5, m * easy * 1.5]);
       }
       prev = n;
     });
@@ -141,7 +143,8 @@ function build(): Graph {
     const bottom = addNode(bottomFirst ? c[0] : c[c.length - 1], `lift${l.id}b`);
     const top = addNode(bottomFirst ? c[c.length - 1] : c[0], `lift${l.id}t`);
     const m = dist(nodes[bottom], nodes[top]);
-    link(bottom, top, 'lift', li, m, LIFT_BASE_COST + m);
+    // Shortest: the lift's length plus a little for getting on and off. Easiest: lifts are cheap.
+    link(bottom, top, 'lift', li, m, [100 + m, 250 + m * 0.3]);
     liftBottom.set(l.id, bottom);
     stations.push({ li, bottom, top });
   });
@@ -210,20 +213,41 @@ function pisteLabel(pi: number): RouteStep {
   return { kind: 'piste', label: p.n ? `Piste ${p.n}` : 'Piste', colour: COLOUR[p.d] };
 }
 
+/** Where a route leads: the valley station of a lift, or any point (home) near the piste network. */
+export type RouteGoal = { liftId: number } | { point: LatLon };
+
+/** Suggests how to get from a position to the valley station of a lift (shortest way). */
+export function routeToLift(from: LatLon, liftId: number, mode: RouteMode = 'short'): Route | null {
+  return findRoute(from, { liftId }, mode);
+}
+
 /**
- * Suggests how to get from a position to the valley station of a lift.
- * Returns null when the position is not near any piste or lift, or when no
- * connection exists in the data.
+ * Suggests how to get from a position to a goal over pistes and lifts.
+ * Returns null when the position or the goal is not near any piste or lift,
+ * or when no connection exists in the data.
  */
-export function routeToLift(from: LatLon, liftId: number): Route | null {
+export function findRoute(from: LatLon, goal: RouteGoal, mode: RouteMode = 'short'): Route | null {
   const g = (graph ??= build());
-  const goal = g.liftBottom.get(liftId);
-  if (goal === undefined) return null;
+  const mi = MODE_INDEX[mode];
   const here: Pair = [from.lat, from.lon];
 
-  // Already at the station: nothing to take.
-  if (dist(here, g.nodes[goal]) <= 60) {
-    const line = [here, g.nodes[goal]];
+  // Goal nodes with the cost of the last bit on foot: one station, or the pistes around the point.
+  const goals = new Map<number, number>();
+  let end: Pair;
+  if ('liftId' in goal) {
+    const bottom = g.liftBottom.get(goal.liftId);
+    if (bottom === undefined) return null;
+    goals.set(bottom, 0);
+    end = g.nodes[bottom];
+  } else {
+    end = [goal.point.lat, goal.point.lon];
+    for (const v of g.near(end, HOME_RADIUS_M)) goals.set(v.node, v.d * WALK_EFFORT);
+    if (!goals.size) return null;
+  }
+
+  // Already there: nothing to take.
+  if (dist(here, end) <= ('liftId' in goal ? 60 : 150)) {
+    const line = [here, end];
     return { steps: [], segments: [{ kind: 'walk', line }], lifts: [], line };
   }
 
@@ -250,12 +274,19 @@ export function routeToLift(from: LatLon, liftId: number): Route | null {
       heap.push([c, s.node]);
     }
   }
+  let reached = -1;
+  let best = Infinity;
   while (heap.size) {
     const [c, n] = heap.pop();
     if (c > cost[n]) continue;
-    if (n === goal) break;
+    if (c >= best) break; // nothing cheaper can follow
+    const last = goals.get(n);
+    if (last !== undefined && c + last < best) {
+      best = c + last;
+      reached = n;
+    }
     for (const e of g.edges[n]) {
-      const nc = c + e.cost;
+      const nc = c + e.cost[mi];
       if (nc < cost[e.to]) {
         cost[e.to] = nc;
         prev[e.to] = n;
@@ -264,11 +295,11 @@ export function routeToLift(from: LatLon, liftId: number): Route | null {
       }
     }
   }
-  if (cost[goal] === Infinity) return null;
+  if (reached === -1) return null;
 
   const path: Edge[] = [];
-  const line: Pair[] = [g.nodes[goal]];
-  for (let n = goal; prev[n] !== -1; n = prev[n]) {
+  const line: Pair[] = [g.nodes[reached]];
+  for (let n = reached; prev[n] !== -1; n = prev[n]) {
     path.push(via[n]!);
     line.push(g.nodes[prev[n]]);
   }
@@ -284,6 +315,11 @@ export function routeToLift(from: LatLon, liftId: number): Route | null {
     if (last.kind === e.kind && last.difficulty === difficulty && e.kind !== 'lift') last.line.push(line[i + 2]);
     else segments.push({ kind: e.kind, difficulty, line: [line[i + 1], line[i + 2]] });
   });
+  // Last bit on foot from the piste to the goal point (home).
+  if (!('liftId' in goal)) {
+    segments.push({ kind: 'walk', line: [g.nodes[reached], end] });
+    line.push(end);
+  }
 
   // Collapse the edges into steps; very short piste bits (crossings) are dropped.
   const raw: (RouteStep & { metres: number })[] = [];

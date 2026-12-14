@@ -25,6 +25,7 @@
           <span id="go-label">Nach Hause</span>
         </button>
         <p id="home-hint" class="hint"></p>
+        <button id="btn-piste" class="btn switch" type="button" aria-pressed="false" hidden>⛷ Auf der Piste: aus</button>
         <button id="btn-lift" class="btn" type="button">🚡 Zum Lift</button>
         <div class="row">
           <button id="btn-mute-home" class="btn mute" type="button"></button>
@@ -60,7 +61,11 @@
         <button id="btn-fix-perm" class="btn primary" type="button" hidden>Standort erlauben – so geht's</button>
         <p id="status" class="hint"></p>
         <div id="route" class="card" hidden>
-          <h3>Weg zum Lift</h3>
+          <h3 id="route-title">Weg zum Lift</h3>
+          <div class="row" role="group" aria-label="Art des Wegs">
+            <button id="btn-mode-short" class="btn seg" type="button">Kürzester</button>
+            <button id="btn-mode-easy" class="btn seg" type="button">Leichtester</button>
+          </div>
           <ol id="route-steps"></ol>
           <p class="hint small">Vorschlag aus Kartendaten, ohne Gewähr. Gesperrte Pisten und Lifte kennt die App nicht.</p>
         </div>

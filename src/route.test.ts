@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import data from './data/valthorens.json';
-import { routeSentence, routeToLift } from './route';
+import { findRoute, routeSentence, routeToLift } from './route';
 
 const village = { lat: 45.2979, lon: 6.5801 };
 const lift = (name: string) => data.lifts.find((l) => l.n === name)!;
@@ -60,6 +60,34 @@ describe('routeToLift', () => {
       }
     }
     expect(found / total).toBeGreaterThan(0.95);
+  });
+});
+
+describe('findRoute', () => {
+  const home = { lat: 45.2979, lon: 6.5801 }; // in the village, next to the pistes
+
+  it('leads home from the top of Cime Caron and ends at the home point', () => {
+    const top = { lat: 45.26387, lon: 6.56029 };
+    const r = findRoute(top, { point: home })!;
+    expect(r.steps.length).toBeGreaterThan(0);
+    expect(r.line[r.line.length - 1]).toEqual([home.lat, home.lon]);
+    expect(r.segments[r.segments.length - 1].kind).toBe('walk');
+  });
+
+  it('is empty when already close to home', () => {
+    expect(findRoute({ lat: 45.2981, lon: 6.5803 }, { point: home })!.steps).toEqual([]);
+  });
+
+  it('returns null when home is nowhere near a piste', () => {
+    expect(findRoute(village, { point: { lat: 45.4, lon: 6.4 } })).toBeNull();
+  });
+
+  it('offers an easier way on request: Rosaël without black pistes', () => {
+    const short = findRoute(village, { liftId: lift('Rosaël').id }, 'short')!;
+    const easy = findRoute(village, { liftId: lift('Rosaël').id }, 'easy')!;
+    expect(short.steps.some((s) => s.colour === 'schwarz')).toBe(true);
+    expect(easy.steps.some((s) => s.colour === 'schwarz')).toBe(false);
+    expect(easy.lifts).toEqual(['Sessellift Cascades', 'Sessellift Portette', 'Gondel Thorens']);
   });
 });
 

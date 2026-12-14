@@ -28,9 +28,13 @@ Die App braucht eine HTTPS-Adresse, sonst liefert iOS weder Standort noch Kompas
 - **Pisten und Lifte:** liegen in `src/data/valthorens.json` (Val Thorens samt Orelle und dem oberen Teil von Les Menuires, © OpenStreetMap-Mitwirkende, ODbL). Zum Aktualisieren die Abfrage aus `scripts/build-data.mjs` ausführen, als `data-raw/overpass.json` speichern, dann `npm run data`. Die Talstation jedes Lifts wird über die Höhe beider Enden bestimmt; vor Ort stichprobenartig mit dem Pistenplan vergleichen.
 - **Icon:** `public/icon.svg` bearbeiten, dann `npm run assets`.
 
-## Weg zum Lift
+## Weg über Pisten und Lifte
 
-Bei einem Lift als Ziel schlägt die App vor, über welche Pisten und Lifte man dorthin kommt (`src/route.ts`). Pisten werden bergab befahren, Lifte von der Tal- zur Bergstation; vorgeschlagen wird der kürzeste Weg nach Strecke, unabhängig von der Schwierigkeit, also auch über rote und schwarze Pisten. Der Vorschlag stammt aus OpenStreetMap-Daten und kennt keine Sperrungen.
+Bei einem Lift als Ziel, und bei „Nach Hause" mit eingeschaltetem Schalter „Auf der Piste", schlägt die App vor, über welche Pisten und Lifte man dorthin kommt (`src/route.ts`). Pisten werden bergab befahren, Lifte von der Tal- zur Bergstation.
+
+- **Kürzester Weg** ist immer die Vorgabe: nach Strecke, unabhängig von der Schwierigkeit, also auch über rote und schwarze Pisten. Über die Auswahl unter der Überschrift lässt sich für die laufende Navigation auf **Leichtester** umschalten.
+- **„Auf der Piste"** belegt sich bei jedem Öffnen selbst vor: an, wenn Zuhause weiter als 500 m entfernt und über Pisten und Lifte erreichbar ist. Ein Tipp überstimmt das bis zum nächsten Öffnen.
+- Der Vorschlag stammt aus OpenStreetMap-Daten und kennt keine Sperrungen.
 
 Auf Android öffnet der Routen-Button Google Maps, sonst Apple Karten.
 
