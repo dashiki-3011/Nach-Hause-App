@@ -86,6 +86,7 @@
         </div>
         <div class="card">
           <h3><label for="address">Adresse für Apple Karten</label></h3>
+          <p class="hint small">Wird bei „Hier ist mein Zuhause" automatisch aus dem Standort ermittelt und lässt sich hier korrigieren.</p>
           <textarea id="address" rows="3" autocomplete="street-address" placeholder="Straße und Hausnummer, PLZ Ort, Land"></textarea>
           <button id="btn-save-address" class="btn" type="button">Adresse speichern</button>
           <p id="address-msg" class="hint" role="status"></p>
@@ -96,7 +97,7 @@
         </div>
         <button id="btn-back" class="btn primary" type="button">Fertig</button>
         <p class="hint small">
-          Alle Daten bleiben auf diesem Gerät. Pisten und Lifte: © OpenStreetMap-Mitwirkende (ODbL). Die App ersetzt weder Pistenregeln noch Notruf: im Notfall 112.
+          Alle Daten bleiben auf diesem Gerät. Einzige Ausnahme: Beim Speichern von Zuhause wird der Standort einmal an OpenStreetMap (Nominatim) gesendet, um die Adresse zu ermitteln. Pisten und Lifte: © OpenStreetMap-Mitwirkende (ODbL). Die App ersetzt weder Pistenregeln noch Notruf: im Notfall 112.
         </p>
       </section>
     </main>

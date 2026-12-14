@@ -3,6 +3,7 @@ import { Announcer, ARRIVAL_M } from './announcer';
 import { bearingDeg, compassPhrase, distanceM, formatDistance, relativeAngle, relativePhrase, type LatLon } from './geo';
 import { liftsByDistance, lifts, type Lift } from './lifts';
 import { PisteMap } from './map';
+import { lookupAddress } from './geocode';
 import { requestCompass, watchCompass, type CompassPermission } from './sensors';
 import { say, silence, unlock } from './sound';
 import { appleMapsUrl, hasCoords, hasHome, loadSettings, saveSettings } from './store';
@@ -432,8 +433,24 @@ function setHomeHere(): void {
     saveSettings(settings);
     renderSettings();
     renderHome();
-    $('set-home-msg').textContent =
-      best.coords.accuracy > 50 ? 'Gespeichert, aber ungenau. Am besten draußen wiederholen.' : 'Gespeichert.';
+    const saved = best.coords.accuracy > 50 ? 'Standort gespeichert, aber ungenau. Am besten draußen wiederholen.' : 'Standort gespeichert.';
+    $('set-home-msg').textContent = `${saved} Adresse wird ermittelt …`;
+
+    // Fill in the address for Apple Maps from the saved position (needs a connection).
+    const { lat, lon } = settings.home;
+    void lookupAddress(lat!, lon!).then((address) => {
+      if (settings.home.lat !== lat || settings.home.lon !== lon) return; // home was changed meanwhile
+      if (address) {
+        settings.home = { ...settings.home, address };
+        saveSettings(settings);
+        $<HTMLTextAreaElement>('address').value = address;
+        $('set-home-msg').textContent = `${saved} Adresse eingetragen, bitte unten prüfen.`;
+      } else {
+        $('set-home-msg').textContent = settings.home.address
+          ? `${saved} Die Adresse ließ sich nicht ermitteln. Bitte unten prüfen, ob sie noch stimmt.`
+          : `${saved} Die Adresse ließ sich nicht ermitteln (kein Netz?). Bitte unten eintippen.`;
+      }
+    });
   };
 
   const id = navigator.geolocation.watchPosition(
