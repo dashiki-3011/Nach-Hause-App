@@ -36,6 +36,7 @@
       <!-- Navigation -->
       <section id="screen-nav" class="screen" hidden>
         <h2 id="nav-title">Zuhause</h2>
+        <p id="mode-chip" class="chip" hidden></p>
         <div id="view-toggle" class="row" role="group" aria-label="Ansicht">
           <button id="btn-view-arrow" class="btn seg" type="button">Pfeil</button>
           <button id="btn-view-map" class="btn seg" type="button">Karte</button>
@@ -127,6 +128,12 @@
           <p id="address-msg" class="hint" role="status"></p>
         </div>
         <div class="card">
+          <h3>Standardeinstellungen</h3>
+          <p id="defaults-status"></p>
+          <button id="btn-reset" class="btn" type="button">Auf Standard zurücksetzen</button>
+          <p id="reset-msg" class="hint" role="status"></p>
+        </div>
+        <div class="card">
           <h3>Freigaben</h3>
           <button id="btn-open-setup" class="btn" type="button">Standort und Kompass prüfen</button>
         </div>
@@ -140,6 +147,11 @@
         </p>
       </section>
     </main>
+    <dialog id="ask" aria-labelledby="ask-text">
+      <p id="ask-text"></p>
+      <button id="ask-yes" class="btn primary" type="button"></button>
+      <button id="ask-no" class="btn" type="button"></button>
+    </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

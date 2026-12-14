@@ -12,6 +12,8 @@ export interface Settings {
   view: 'arrow' | 'map';
   /** The guided permission screen has been completed once. */
   setupDone: boolean;
+  /** Which way is preselected for routes over pistes and lifts. */
+  routeMode: 'short' | 'easy';
 }
 
 const KEY = 'nach-hause.v1';
@@ -21,12 +23,12 @@ export function loadSettings(): Settings {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const s = JSON.parse(raw) as Partial<Settings>;
-      return { home: s.home ?? {}, muted: s.muted === true, view: s.view === 'map' ? 'map' : 'arrow', setupDone: s.setupDone === true };
+      return { home: s.home ?? {}, muted: s.muted === true, view: s.view === 'map' ? 'map' : 'arrow', setupDone: s.setupDone === true, routeMode: s.routeMode === 'easy' ? 'easy' : 'short' };
     }
   } catch {
     // unreadable storage: start fresh
   }
-  return { home: {}, muted: false, view: 'arrow', setupDone: false };
+  return { home: {}, muted: false, view: 'arrow', setupDone: false, routeMode: 'short' };
 }
 
 export function saveSettings(s: Settings): void {

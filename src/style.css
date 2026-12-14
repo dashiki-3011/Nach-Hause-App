@@ -442,3 +442,52 @@ textarea {
   border-color: var(--fg);
   color: var(--bg);
 }
+
+/* Which way is active: short = yellow, easy = green */
+.chip {
+  align-self: center;
+  margin-top: -8px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 750;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.chip.easy {
+  background: #7be495;
+  color: #06280f;
+}
+
+.chip[hidden] {
+  display: none;
+}
+
+/* Question dialog */
+dialog#ask {
+  width: min(92vw, 440px);
+  padding: 22px;
+  border: 2px solid var(--line);
+  border-radius: 22px;
+  background: #16244a;
+  color: var(--fg);
+  font: inherit;
+}
+
+dialog#ask[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+dialog#ask::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+#ask-text {
+  font-size: 1.15rem;
+  font-weight: 650;
+  text-align: center;
+  white-space: pre-line;
+}

@@ -16,6 +16,29 @@ const mapsApp = mapsAppFor(navigator.userAgent);
 const mapsName = mapsApp === 'google' ? 'Google Maps' : 'Apple Karten';
 const GEO_OPTIONS: PositionOptions = { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 };
 
+// ---------- question dialog ----------
+
+/** Asks a yes/no question with two large, clearly labelled buttons. Closing it counts as "no". */
+function ask(text: string, yes: string, no: string): Promise<boolean> {
+  const dialog = $<HTMLDialogElement>('ask');
+  $('ask-text').textContent = text;
+  $('ask-yes').textContent = yes;
+  $('ask-no').textContent = no;
+  return new Promise((resolve) => {
+    const done = (answer: boolean) => {
+      $('ask-yes').onclick = $('ask-no').onclick = dialog.oncancel = null;
+      dialog.close();
+      resolve(answer);
+    };
+    $('ask-yes').onclick = () => done(true);
+    $('ask-no').onclick = () => done(false);
+    dialog.oncancel = () => done(false);
+    dialog.showModal();
+  });
+}
+
+const MODE_NAME: Record<RouteMode, string> = { short: 'Kürzester Weg', easy: 'Leichtester Weg' };
+
 // ---------- screens ----------
 
 type Screen = 'home' | 'nav' | 'settings' | 'lifts' | 'setup';
@@ -159,7 +182,7 @@ function startNav(to: Target | null): void {
   route = null;
   routeFrom = null;
   routeSpoken = false;
-  routeMode = 'short'; // the shortest way is always the default
+  routeMode = settings.routeMode; // the saved standard; "Kürzester Weg" unless changed
   renderRoute();
 
   // Maps apps only know roads: offered for home, not for lifts.
@@ -279,6 +302,12 @@ function updateRoute(here: LatLon, accuracy: number): void {
 function renderRoute(): void {
   const box = $('route');
   const list = $('route-steps');
+  // Always visible at the top which kind of way is active (yellow = shortest, green = easiest).
+  const chip = $('mode-chip');
+  chip.hidden = !routed(target);
+  chip.textContent = MODE_NAME[routeMode];
+  chip.classList.toggle('easy', routeMode === 'easy');
+
   box.hidden = !routed(target) || !routeFrom;
   $('route-title').textContent = target?.kind === 'home' ? 'Weg nach Hause' : 'Weg zum Lift';
   $('btn-mode-short').setAttribute('aria-pressed', String(routeMode === 'short'));
@@ -317,12 +346,20 @@ function renderRoute(): void {
   list.replaceChildren(...items);
 }
 
-function setRouteMode(mode: RouteMode): void {
-  if (mode === routeMode) return;
-  routeMode = mode;
-  routeFrom = null;
-  if (fix) updateRoute(fix, fix.accuracy);
-  else renderRoute();
+/** Switches the way for this navigation and, if it is not the saved standard, offers to make it one. */
+async function setRouteMode(mode: RouteMode): Promise<void> {
+  if (mode !== routeMode) {
+    routeMode = mode;
+    routeFrom = null;
+    if (fix) updateRoute(fix, fix.accuracy);
+    else renderRoute();
+  }
+  if (mode === settings.routeMode) return;
+  const always = await ask(`„${MODE_NAME[mode]}" ab jetzt immer vorwählen?`, 'Ja, immer', 'Nur dieses Mal');
+  if (always) {
+    settings.routeMode = mode;
+    saveSettings(settings);
+  }
 }
 
 function mapVisible(): boolean {
@@ -618,6 +655,25 @@ function renderSettings(): void {
   $<HTMLTextAreaElement>('address').value = h.address ?? '';
   $('set-home-msg').textContent = '';
   $('address-msg').textContent = '';
+  $('reset-msg').textContent = '';
+  $('defaults-status').textContent = `Weg: ${MODE_NAME[settings.routeMode]} · Ton: ${settings.muted ? 'aus' : 'an'} · Ansicht: ${settings.view === 'map' ? 'Karte' : 'Pfeil'}`;
+}
+
+/** Puts the choices back to how the app started out. Home and permissions are kept. */
+async function resetDefaults(): Promise<void> {
+  const yes = await ask(
+    'Alles auf Standard zurücksetzen?\n\nWeg: Kürzester Weg · Ton: an · Ansicht: Pfeil\n\nZuhause und Adresse bleiben gespeichert.',
+    'Ja, zurücksetzen',
+    'Abbrechen',
+  );
+  if (!yes) return;
+  settings.routeMode = 'short';
+  settings.muted = false;
+  settings.view = 'arrow';
+  saveSettings(settings);
+  renderMute();
+  renderSettings();
+  $('reset-msg').textContent = 'Zurückgesetzt.';
 }
 
 /** Collects fixes for up to 10 s and keeps the most accurate one. */
@@ -724,8 +780,9 @@ $('btn-piste').addEventListener('click', () => {
   pisteChosenByHand = true;
   renderPisteSwitch();
 });
-$('btn-mode-short').addEventListener('click', () => setRouteMode('short'));
-$('btn-mode-easy').addEventListener('click', () => setRouteMode('easy'));
+$('btn-mode-short').addEventListener('click', () => void setRouteMode('short'));
+$('btn-mode-easy').addEventListener('click', () => void setRouteMode('easy'));
+$('btn-reset').addEventListener('click', () => void resetDefaults());
 $('btn-lift').addEventListener('click', openLifts);
 $('lift-search').addEventListener('input', renderLifts);
 $('btn-lifts-back').addEventListener('click', () => {
