@@ -17,7 +17,10 @@ synth?.addEventListener?.('voiceschanged', pickVoice);
 const startSound = new Audio(`${import.meta.env.BASE_URL}sounds/start.wav`);
 startSound.preload = 'auto';
 
-export const speechAvailable = synth !== null;
+/** Silence between the start sound and the first announcement. */
+const PAUSE_AFTER_SOUND_MS = 800;
+let quietUntil = 0;
+let pending: number | null = null;
 
 /** Call inside a tap handler: plays the start sound and unlocks speech for later announcements. */
 export function unlock(muted: boolean): void {
@@ -27,13 +30,26 @@ export function unlock(muted: boolean): void {
     synth.speak(silent);
   }
   if (!muted) {
+    const length = Number.isFinite(startSound.duration) ? startSound.duration : 2.5;
+    quietUntil = Date.now() + length * 1000 + PAUSE_AFTER_SOUND_MS;
     startSound.currentTime = 0;
-    void startSound.play().catch(() => {});
+    void startSound.play().catch(() => (quietUntil = 0));
   }
 }
 
+/** Speaks now, or right after the start sound and its pause. A newer sentence replaces a waiting one. */
 export function say(text: string): void {
   if (!synth) return;
+  if (pending !== null) clearTimeout(pending);
+  pending = null;
+  const wait = quietUntil - Date.now();
+  if (wait > 0) {
+    pending = window.setTimeout(() => {
+      pending = null;
+      say(text);
+    }, wait);
+    return;
+  }
   if (synth.speaking || synth.pending) synth.cancel();
   const u = new SpeechSynthesisUtterance(text);
   u.lang = 'de-DE';
@@ -43,6 +59,9 @@ export function say(text: string): void {
 }
 
 export function silence(): void {
+  if (pending !== null) clearTimeout(pending);
+  pending = null;
+  quietUntil = 0;
   synth?.cancel();
   startSound.pause();
 }

@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "assets": "node scripts/make-assets.mjs",
-    "data": "node scripts/build-data.mjs"
+    "data": "node scripts/build-data.mjs",
+    "voice": "node scripts/make-voice.mjs"
   },
   "devDependencies": {
     "@types/leaflet": "^1.9.23",

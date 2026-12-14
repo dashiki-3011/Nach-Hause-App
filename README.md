@@ -24,7 +24,7 @@ Die App braucht eine HTTPS-Adresse, sonst liefert iOS weder Standort noch Kompas
 
 ## Anpassen
 
-- **Startsound:** `public/sounds/start.wav` ist ein Platzhalter (drei Töne). Eigene Aufnahme unter demselben Namen ablegen, oder Dateinamen in `src/sound.ts` ändern.
+- **Startsound:** `public/sounds/start.wav` ist eine künstliche, kratzige Stimme, die „nach Hause" sagt, erzeugt auf dem Mac mit `npm run voice` (andere Systemstimme: `npm run voice -- Anna`). Für eine eigene Aufnahme die Datei unter demselben Namen ersetzen. Die erste Ansage folgt nach einer kurzen Pause.
 - **Pisten und Lifte:** liegen in `src/data/valthorens.json` (Val Thorens samt Orelle und dem oberen Teil von Les Menuires, © OpenStreetMap-Mitwirkende, ODbL). Zum Aktualisieren die Abfrage aus `scripts/build-data.mjs` ausführen, als `data-raw/overpass.json` speichern, dann `npm run data`. Die Talstation jedes Lifts wird über die Höhe beider Enden bestimmt; vor Ort stichprobenartig mit dem Pistenplan vergleichen.
 - **Icon:** `public/icon.svg` bearbeiten, dann `npm run assets`.
 
