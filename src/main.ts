@@ -7,7 +7,7 @@ import { lookupAddress } from './geocode';
 import { findRoute, routeSentence, type Route, type RouteMode } from './route';
 import { requestCompass, watchCompass, type CompassPermission } from './sensors';
 import { say, silence, unlock } from './sound';
-import { hasCoords, hasHome, loadSettings, mapsAppFor, mapsUrl, saveSettings } from './store';
+import { defaultSettings, hasCoords, hasHome, loadSettings, mapsAppFor, mapsUrl, saveSettings } from './store';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -659,21 +659,21 @@ function renderSettings(): void {
   $('defaults-status').textContent = `Weg: ${MODE_NAME[settings.routeMode]} · Ton: ${settings.muted ? 'aus' : 'an'} · Ansicht: ${settings.view === 'map' ? 'Karte' : 'Pfeil'}`;
 }
 
-/** Puts the choices back to how the app started out. Home and permissions are kept. */
+/** Deletes everything the app has stored: home, address and all choices. The app starts over as on first use. */
 async function resetDefaults(): Promise<void> {
   const yes = await ask(
-    'Alles auf Standard zurücksetzen?\n\nWeg: Kürzester Weg · Ton: an · Ansicht: Pfeil\n\nZuhause und Adresse bleiben gespeichert.',
-    'Ja, zurücksetzen',
+    'Wirklich alles löschen?\n\nZuhause, Adresse und alle Einstellungen werden gelöscht. Danach richtest du die App neu ein.',
+    'Ja, alles löschen',
     'Abbrechen',
   );
   if (!yes) return;
-  settings.routeMode = 'short';
-  settings.muted = false;
-  settings.view = 'arrow';
+  Object.assign(settings, defaultSettings());
   saveSettings(settings);
+  onPiste = false;
+  pisteChosenByHand = false;
   renderMute();
-  renderSettings();
-  $('reset-msg').textContent = 'Zurückgesetzt.';
+  renderHome();
+  show('home');
 }
 
 /** Collects fixes for up to 10 s and keeps the most accurate one. */

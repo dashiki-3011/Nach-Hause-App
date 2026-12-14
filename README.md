@@ -32,7 +32,7 @@ Die App braucht eine HTTPS-Adresse, sonst liefert iOS weder Standort noch Kompas
 
 Bei einem Lift als Ziel, und bei „Nach Hause" mit eingeschaltetem Schalter „Auf der Piste", schlägt die App vor, über welche Pisten und Lifte man dorthin kommt (`src/route.ts`). Pisten werden bergab befahren, Lifte von der Tal- zur Bergstation.
 
-- **Kürzester Weg** ist die Vorgabe: nach Strecke, unabhängig von der Schwierigkeit, also auch über rote und schwarze Pisten. Über die Auswahl in der Weg-Liste lässt sich auf **Leichtester** umschalten; die App fragt dann, ob das künftig immer vorgewählt sein soll. Die aktive Wegart steht als farbiges Schild unter dem Zielnamen. In den Einstellungen setzt „Auf Standard zurücksetzen" Wegart, Ton und Ansicht zurück.
+- **Kürzester Weg** ist die Vorgabe: nach Strecke, unabhängig von der Schwierigkeit, also auch über rote und schwarze Pisten. Über die Auswahl in der Weg-Liste lässt sich auf **Leichtester** umschalten; die App fragt dann, ob das künftig immer vorgewählt sein soll. Die aktive Wegart steht als farbiges Schild unter dem Zielnamen. In den Einstellungen löscht „Alles zurücksetzen" Zuhause, Adresse und alle Einstellungen.
 - **„Auf der Piste"** belegt sich bei jedem Öffnen selbst vor: an, wenn Zuhause weiter als 500 m entfernt und über Pisten und Lifte erreichbar ist. Ein Tipp überstimmt das bis zum nächsten Öffnen.
 - Der Vorschlag stammt aus OpenStreetMap-Daten und kennt keine Sperrungen.
 

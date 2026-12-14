@@ -28,6 +28,11 @@ export function loadSettings(): Settings {
   } catch {
     // unreadable storage: start fresh
   }
+  return defaultSettings();
+}
+
+/** The state of a freshly installed app. */
+export function defaultSettings(): Settings {
   return { home: {}, muted: false, view: 'arrow', setupDone: false, routeMode: 'short' };
 }
 
