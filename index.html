@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#0b1530" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Nach Hause" />
+    <link rel="icon" type="image/svg+xml" href="icon.svg" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <title>Nach Hause</title>
+  </head>
+  <body>
+    <main id="app">
+      <!-- Start -->
+      <section id="screen-home" class="screen">
+        <h1>Nach Hause</h1>
+        <button id="btn-go" class="go" type="button">
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <path d="M50 14 L90 48 H79 V84 H21 V48 H10 Z" fill="currentColor" />
+            <rect x="41" y="56" width="18" height="28" rx="2" fill="var(--accent)" />
+          </svg>
+          <span id="go-label">Nach Hause</span>
+        </button>
+        <p id="home-hint" class="hint"></p>
+        <button id="btn-lift" class="btn" type="button">🚡 Zum Lift</button>
+        <div class="row">
+          <button id="btn-mute-home" class="btn mute" type="button"></button>
+          <button id="btn-settings" class="btn" type="button">Einstellungen</button>
+        </div>
+      </section>
+
+      <!-- Navigation -->
+      <section id="screen-nav" class="screen" hidden>
+        <h2 id="nav-title">Zuhause</h2>
+        <div id="view-toggle" class="row" role="group" aria-label="Ansicht">
+          <button id="btn-view-arrow" class="btn seg" type="button">Pfeil</button>
+          <button id="btn-view-map" class="btn seg" type="button">Karte</button>
+        </div>
+        <div id="arrow-wrap">
+          <svg id="arrow" viewBox="0 0 100 100" aria-hidden="true">
+            <path d="M50 6 L84 80 L50 64 L16 80 Z" fill="currentColor" />
+          </svg>
+          <p id="no-arrow" hidden></p>
+        </div>
+        <div id="map-wrap" hidden>
+          <div id="map"></div>
+          <p class="legend">
+            <span><i style="background: #2e9d48"></i>sehr leicht</span><span><i style="background: #1f6fe5"></i>leicht</span
+            ><span><i style="background: #d92b2b"></i>mittel</span><span><i style="background: #111"></i>schwer</span
+            ><span><i class="dash"></i>Lift</span>
+          </p>
+        </div>
+        <p id="distance" aria-live="off">…</p>
+        <p id="direction"></p>
+        <p id="warning" role="alert" hidden></p>
+        <p id="status" class="hint"></p>
+        <a id="btn-maps" class="btn primary" target="_blank" rel="noopener">Route in Apple Karten</a>
+        <div class="row">
+          <button id="btn-mute-nav" class="btn mute" type="button"></button>
+          <button id="btn-stop" class="btn" type="button">Beenden</button>
+        </div>
+        <p class="hint small">Pfeil und Entfernung zeigen die Luftlinie, nicht den Weg.</p>
+      </section>
+
+      <!-- Lifte -->
+      <section id="screen-lifts" class="screen" hidden>
+        <h2>Zum Lift</h2>
+        <button id="btn-nearest" class="btn primary" type="button" disabled>Standort wird gesucht …</button>
+        <button id="btn-lifts-back" class="btn" type="button">Zurück</button>
+        <p id="lifts-msg" class="hint"></p>
+        <div id="lift-list" class="list"></div>
+        <p class="hint small">Ziel ist jeweils die Talstation. Daten: © OpenStreetMap-Mitwirkende.</p>
+      </section>
+
+      <!-- Einstellungen -->
+      <section id="screen-settings" class="screen" hidden>
+        <h2>Einstellungen</h2>
+        <div class="card">
+          <h3>Zuhause</h3>
+          <p id="home-status"></p>
+          <button id="btn-set-home" class="btn primary" type="button">Hier ist mein Zuhause</button>
+          <p id="set-home-msg" class="hint" role="status"></p>
+        </div>
+        <div class="card">
+          <h3><label for="address">Adresse für Apple Karten</label></h3>
+          <textarea id="address" rows="3" autocomplete="street-address" placeholder="Straße und Hausnummer, PLZ Ort, Land"></textarea>
+          <button id="btn-save-address" class="btn" type="button">Adresse speichern</button>
+          <p id="address-msg" class="hint" role="status"></p>
+        </div>
+        <div class="card">
+          <h3>Ton</h3>
+          <button id="btn-test-voice" class="btn" type="button">Ansage testen</button>
+        </div>
+        <button id="btn-back" class="btn primary" type="button">Fertig</button>
+        <p class="hint small">
+          Alle Daten bleiben auf diesem Gerät. Pisten und Lifte: © OpenStreetMap-Mitwirkende (ODbL). Die App ersetzt weder Pistenregeln noch Notruf: im Notfall 112.
+        </p>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

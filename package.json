@@ -1,0 +1,25 @@
+{
+  "name": "nach-hause",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "assets": "node scripts/make-assets.mjs",
+    "data": "node scripts/build-data.mjs"
+  },
+  "devDependencies": {
+    "@types/leaflet": "^1.9.23",
+    "sharp": "^0.35.6",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.3",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "leaflet": "^1.9.4"
+  }
+}

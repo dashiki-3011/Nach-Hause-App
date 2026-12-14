@@ -1,0 +1,33 @@
+# Nach Hause
+
+PWA, die mit einem Tipp zurück zum Zielort führt: Richtungspfeil mit Entfernung, Pistenkarte von Val Thorens, Lifte als Ziele, deutsche Sprachansagen und Übergabe an Apple Karten. Stand: MVP des PRD (Schritte 1 bis 11), noch ohne Feldtest auf dem iPhone.
+
+## Entwickeln
+
+```bash
+npm install
+npm run dev      # lokal ansehen
+npm test         # Peilung und Ansagelogik
+npm run build    # fertige App im Ordner dist/
+```
+
+## Aufs iPhone bringen
+
+Die App braucht eine HTTPS-Adresse, sonst liefert iOS weder Standort noch Kompass.
+
+1. Hosten, eine der beiden Möglichkeiten:
+   - **GitHub Pages:** Projekt in ein GitHub-Repository pushen (Branch `main`), dann unter Settings → Pages als Source "GitHub Actions" wählen. Der Workflow in `.github/workflows/deploy.yml` baut und veröffentlicht bei jedem Push.
+   - **Ohne Git:** `npm run build` ausführen und den Ordner `dist/` bei Cloudflare Pages oder Netlify per Drag-and-drop hochladen.
+2. Die Adresse auf dem iPhone in Safari öffnen, Teilen → "Zum Home-Bildschirm".
+3. App vom Home-Bildschirm starten, Einstellungen öffnen, am Eingang der Unterkunft "Hier ist mein Zuhause" tippen und die Adresse für Apple Karten eintragen.
+4. "Nach Hause" tippen und Standort sowie Kompass (Bewegung und Ausrichtung) erlauben.
+
+## Anpassen
+
+- **Startsound:** `public/sounds/start.wav` ist ein Platzhalter (drei Töne). Eigene Aufnahme unter demselben Namen ablegen, oder Dateinamen in `src/sound.ts` ändern.
+- **Pisten und Lifte:** liegen in `src/data/valthorens.json` (Val Thorens samt Orelle und dem oberen Teil von Les Menuires, © OpenStreetMap-Mitwirkende, ODbL). Zum Aktualisieren die Abfrage aus `scripts/build-data.mjs` ausführen, als `data-raw/overpass.json` speichern, dann `npm run data`. Die Talstation jedes Lifts wird über die Höhe beider Enden bestimmt; vor Ort stichprobenartig mit dem Pistenplan vergleichen.
+- **Icon:** `public/icon.svg` bearbeiten, dann `npm run assets`.
+
+## Grenzen
+
+Der Pfeil zeigt die Luftlinie, nicht den Weg. Standort gibt es auf iOS nur, solange die App im Vordergrund ist. Die App ersetzt weder Pistenregeln noch Notruf (112).
