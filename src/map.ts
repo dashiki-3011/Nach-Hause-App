@@ -2,6 +2,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { LatLon } from './geo';
 import { liftLines, pisteLines } from './lifts';
+import type { RouteSegment } from './route';
 
 const PISTE_COLORS: Record<string, string> = {
   novice: '#2e9d48',
@@ -20,6 +21,9 @@ export class PisteMap {
   private readonly accuracy: L.Circle;
   private readonly targetLayer = L.layerGroup();
   private readonly routeLayer = L.layerGroup();
+  /** All pistes and lifts; hidden while a route is shown. */
+  private readonly network = L.layerGroup();
+  private routeBounds: L.LatLngBounds | null = null;
   private target: LatLon | null = null;
   private position: LatLon | null = null;
   private touchedAt = 0;
@@ -35,14 +39,15 @@ export class PisteMap {
     }).addTo(this.map);
 
     for (const p of pisteLines) {
-      L.polyline(p.line, { color: '#ffffff', weight: 6, opacity: 0.8, interactive: false }).addTo(this.map);
+      L.polyline(p.line, { color: '#ffffff', weight: 6, opacity: 0.8, interactive: false }).addTo(this.network);
     }
     for (const p of pisteLines) {
-      L.polyline(p.line, { color: PISTE_COLORS[p.difficulty] ?? PISTE_COLORS.unknown, weight: 3.5, interactive: false }).addTo(this.map);
+      L.polyline(p.line, { color: PISTE_COLORS[p.difficulty] ?? PISTE_COLORS.unknown, weight: 3.5, interactive: false }).addTo(this.network);
     }
     for (const l of liftLines) {
-      L.polyline(l.line, { color: '#222222', weight: 2.5, dashArray: '8 6', interactive: false }).addTo(this.map);
+      L.polyline(l.line, { color: '#222222', weight: 2.5, dashArray: '8 6', interactive: false }).addTo(this.network);
     }
+    this.network.addTo(this.map);
 
     this.routeLayer.addTo(this.map);
     this.targetLayer.addTo(this.map);
@@ -70,7 +75,7 @@ export class PisteMap {
     this.position = null;
     this.touchedAt = 0;
     this.targetLayer.clearLayers();
-    this.routeLayer.clearLayers();
+    this.setRoute(null);
     this.here.remove();
     this.accuracy.remove();
     L.marker([target.lat, target.lon], {
@@ -90,13 +95,30 @@ export class PisteMap {
     if (first || Date.now() - this.touchedAt > FOLLOW_PAUSE_MS) this.fit();
   }
 
-  /** Highlights the suggested way to the target, or removes it with null. */
-  setRoute(line: [number, number][] | null): void {
+  /**
+   * Shows only the suggested way: pistes in their colour, lifts dashed, short
+   * walks dotted. All other pistes and lifts are hidden. With null the full
+   * network comes back.
+   */
+  setRoute(segments: RouteSegment[] | null): void {
     this.routeLayer.clearLayers();
-    if (!line || line.length < 2) return;
-    L.polyline(line, { color: '#111111', weight: 11, opacity: 0.55, interactive: false }).addTo(this.routeLayer);
-    L.polyline(line, { color: '#ffd166', weight: 6, interactive: false }).addTo(this.routeLayer);
+    this.routeBounds = null;
+    if (!segments?.length) {
+      this.network.addTo(this.map);
+      return;
+    }
+    this.network.remove();
+    const draw = (line: [number, number][], options: L.PolylineOptions) =>
+      L.polyline(line, { interactive: false, ...options }).addTo(this.routeLayer);
+    for (const s of segments) draw(s.line, { color: '#ffffff', weight: s.kind === 'walk' ? 6 : 10, opacity: 0.9 });
+    for (const s of segments) {
+      if (s.kind === 'piste') draw(s.line, { color: PISTE_COLORS[s.difficulty ?? 'unknown'] ?? PISTE_COLORS.unknown, weight: 6 });
+      else if (s.kind === 'lift') draw(s.line, { color: '#111111', weight: 5, dashArray: '10 8' });
+      else draw(s.line, { color: '#555555', weight: 3, dashArray: '2 6' });
+    }
+    this.routeBounds = L.latLngBounds(segments.flatMap((s) => s.line));
     this.here.bringToFront();
+    if (Date.now() - this.touchedAt > FOLLOW_PAUSE_MS) this.fit();
   }
 
   /** Call after the map container became visible or changed size. */
@@ -112,6 +134,8 @@ export class PisteMap {
       this.map.setView(t, 15, { animate: false });
       return;
     }
-    this.map.fitBounds(L.latLngBounds([t, [this.position.lat, this.position.lon]]), { padding: [36, 36], maxZoom: 17, animate: false });
+    const bounds = L.latLngBounds([t, [this.position.lat, this.position.lon]]);
+    if (this.routeBounds) bounds.extend(this.routeBounds);
+    this.map.fitBounds(bounds, { padding: [36, 36], maxZoom: 17, animate: false });
   }
 }

@@ -227,14 +227,17 @@ function updateRoute(here: LatLon, accuracy: number): void {
   routeFrom = here;
   route = routeToLift(here, target.liftId);
   renderRoute();
-  if (mapVisible()) pisteMap?.setRoute(route?.line ?? null);
+  if (mapVisible()) pisteMap?.setRoute(route?.segments ?? null);
 }
 
 function renderRoute(): void {
   const box = $('route');
   const list = $('route-steps');
   box.hidden = !target || target.liftId === undefined || !routeFrom;
-  if (box.hidden) return;
+  if (box.hidden) {
+    $('route-only-hint').hidden = true;
+    return;
+  }
 
   const item = (cls: string, text: string, colour?: string) => {
     const li = document.createElement('li');
@@ -249,6 +252,7 @@ function renderRoute(): void {
     return li;
   };
 
+  $('route-only-hint').hidden = !route;
   if (!route) {
     list.replaceChildren(item('piste', 'Von hier ist in den Kartendaten kein Weg über Pisten und Lifte zu finden. Der Pfeil zeigt die Richtung.'));
     return;
@@ -276,7 +280,7 @@ function applyView(): void {
   if (!map || !target) return;
   pisteMap ??= new PisteMap($('map'));
   pisteMap.setTarget(target, target.kind === 'home' ? '🏠' : '🚡');
-  pisteMap.setRoute(route?.line ?? null);
+  pisteMap.setRoute(route?.segments ?? null);
   if (fix) pisteMap.setPosition(fix, fix.accuracy);
   pisteMap.shown();
 }

@@ -27,8 +27,18 @@ export interface RouteStep {
   colour?: string;
 }
 
+/** One stretch of the route for drawing: a piste in its difficulty, a lift, or a short walk. */
+export interface RouteSegment {
+  kind: Kind;
+  /** Piste difficulty as in the data: novice, easy, intermediate, advanced, unknown. */
+  difficulty?: string;
+  line: Pair[];
+}
+
 export interface Route {
   steps: RouteStep[];
+  /** The path split into pistes, lifts and walks, for drawing. */
+  segments: RouteSegment[];
   /** Names of the lifts to take, in order. */
   lifts: string[];
   /** The path as coordinates, for drawing. */
@@ -210,7 +220,10 @@ export function routeToLift(from: LatLon, liftId: number): Route | null {
   const here: Pair = [from.lat, from.lon];
 
   // Already at the station: nothing to take.
-  if (dist(here, g.nodes[goal]) <= 60) return { steps: [], lifts: [], line: [here, g.nodes[goal]] };
+  if (dist(here, g.nodes[goal]) <= 60) {
+    const line = [here, g.nodes[goal]];
+    return { steps: [], segments: [{ kind: 'walk', line }], lifts: [], line };
+  }
 
   // Start on the nearest pistes or valley stations; widen the search once if needed.
   let starts: { node: number; d: number }[] = [];
@@ -261,6 +274,15 @@ export function routeToLift(from: LatLon, liftId: number): Route | null {
   line.push(here);
   line.reverse();
 
+  // The same path as drawable stretches; line[i + 1] → line[i + 2] belongs to path[i].
+  const segments: RouteSegment[] = [{ kind: 'walk', line: [line[0], line[1]] }];
+  path.forEach((e, i) => {
+    const difficulty = e.kind === 'piste' ? data.pistes[e.ref].d : undefined;
+    const last = segments[segments.length - 1];
+    if (last.kind === e.kind && last.difficulty === difficulty && e.kind !== 'lift') last.line.push(line[i + 2]);
+    else segments.push({ kind: e.kind, difficulty, line: [line[i + 1], line[i + 2]] });
+  });
+
   // Collapse the edges into steps; very short piste bits (crossings) are dropped.
   const raw: (RouteStep & { metres: number })[] = [];
   for (const e of path) {
@@ -279,7 +301,7 @@ export function routeToLift(from: LatLon, liftId: number): Route | null {
     if (last && last.kind === s.kind && last.label === s.label && last.colour === s.colour) continue;
     steps.push({ kind: s.kind, label: s.label, colour: s.colour });
   }
-  return { steps, lifts: steps.filter((s) => s.kind === 'lift').map((s) => s.label), line };
+  return { steps, segments, lifts: steps.filter((s) => s.kind === 'lift').map((s) => s.label), line };
 }
 
 /** "Der Weg führt über zwei Lifte: …" for the first announcement. */
