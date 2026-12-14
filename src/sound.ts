@@ -22,14 +22,15 @@ const PAUSE_AFTER_SOUND_MS = 800;
 let quietUntil = 0;
 let pending: number | null = null;
 
-/** Call inside a tap handler: plays the start sound and unlocks speech for later announcements. */
-export function unlock(muted: boolean): void {
+/** Call inside a tap handler: unlocks speech for later announcements and, if wanted, plays the start sound. */
+export function unlock(playStartSound: boolean): void {
   if (synth) {
     const silent = new SpeechSynthesisUtterance(' ');
     silent.volume = 0;
     synth.speak(silent);
   }
-  if (!muted) {
+  quietUntil = 0;
+  if (playStartSound) {
     const length = Number.isFinite(startSound.duration) ? startSound.duration : 2.5;
     quietUntil = Date.now() + length * 1000 + PAUSE_AFTER_SOUND_MS;
     startSound.currentTime = 0;

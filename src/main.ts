@@ -91,7 +91,8 @@ async function keepScreenOn(): Promise<void> {
 
 /** Runs inside the tap on "Nach Hause": sound, speech and compass all need that tap on iOS. */
 function startNav(to: Target | null): void {
-  unlock(settings.muted);
+  // The "nach Hause" clip belongs to the way home only, not to lifts.
+  unlock(!settings.muted && (!to || to.kind === 'home'));
   target = to;
   compassPermission = 'pending';
   void requestCompass().then((p) => {
