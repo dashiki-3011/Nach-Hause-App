@@ -88,29 +88,14 @@
         display: block;
         width: min(100%, 320px);
         height: auto;
-        margin: 14px auto 0;
+        margin: 14px auto;
         border: 2px solid rgba(255, 255, 255, 0.25);
         border-radius: 22px;
       }
-      .pair {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 12px;
-      }
-      .pair figure {
-        margin: 0;
-      }
-      .pair figcaption {
-        margin-top: 6px;
-        text-align: center;
-        color: var(--muted);
-        font-size: 0.85rem;
-      }
-      /* On a phone the two screenshots are too small side by side to read. */
-      @media (max-width: 520px) {
-        .pair {
-          grid-template-columns: 1fr;
-        }
+      .hl {
+        padding: 0 4px;
+        border: 2px solid #ff2d6f;
+        border-radius: 6px;
       }
       .note {
         color: var(--muted);
@@ -125,65 +110,63 @@
     <main>
       <a class="back" href="../">← Zurück zur App</a>
       <h1>Einrichtung</h1>
-      <p class="lead">In sechs Schritten ist die App startklar. Das dauert etwa fünf Minuten und geht am besten direkt an der Unterkunft.</p>
+      <p class="lead">In sechs Schritten ist die App startklar. Das dauert etwa fünf Minuten und geht am besten direkt an der Unterkunft. In den Bildern ist <span class="hl">rot umrandet</span>, wo du tippst.</p>
 
       <section>
         <h2><span>1</span>App im Browser öffnen</h2>
         <p>Öffne die App auf dem Telefon im Browser (iPhone: Safari, Android: Chrome) und tippe unten rechts auf <strong>„Einstellungen"</strong>.</p>
-        <img src="start.jpg" alt="Startbildschirm mit dem großen Button „Los geht's“ und dem Button „Einstellungen“ unten rechts" width="640" height="1386" />
+        <img src="1-start.jpg" alt="Startbildschirm der App, der Button „Einstellungen“ unten rechts ist rot markiert" width="640" height="1386" />
       </section>
 
       <section>
         <h2><span>2</span>Zum Home-Bildschirm hinzufügen</h2>
-        <p>Tippe in den Einstellungen auf <strong>„Zum Home-Bildschirm hinzufügen"</strong>.</p>
-        <p><strong>iPhone:</strong> Das iPhone lässt das nur über das Teilen-Menü zu.</p>
+        <p>Wische in den Einstellungen ein Stück nach unten und tippe auf <strong>„Zum Home-Bildschirm hinzufügen"</strong>.</p>
+        <img src="2-home-bildschirm.jpg" alt="Einstellungen, der gelbe Button „Zum Home-Bildschirm hinzufügen“ ist rot markiert" width="640" height="1386" />
+        <p><strong>Android:</strong> Es erscheint ein Fenster des Telefons. Dort „Installieren" wählen. Erscheint keins: oben rechts auf die drei Punkte tippen und „App installieren" oder „Zum Startbildschirm hinzufügen" wählen.</p>
+        <p><strong>iPhone:</strong> Das iPhone lässt das nur über das Teilen-Menü zu. Die App zeigt die Schritte unter dem Button an:</p>
         <ol>
           <li>Unten auf das Teilen-Symbol tippen (Quadrat mit Pfeil nach oben).</li>
           <li>Nach unten wischen und „Zum Home-Bildschirm" wählen.</li>
           <li>Oben rechts auf „Hinzufügen" tippen.</li>
         </ol>
-        <p><strong>Android:</strong> Es erscheint ein Fenster, dort „Installieren" wählen. Erscheint keins: oben rechts auf die drei Punkte tippen und „App installieren" oder „Zum Startbildschirm hinzufügen" wählen.</p>
-        <div class="pair">
-          <figure>
-            <img src="home-iphone.jpg" alt="Einstellungen mit dem Button „Zum Home-Bildschirm hinzufügen“ und den Schritten für das iPhone" width="640" height="1386" />
-            <figcaption>iPhone</figcaption>
-          </figure>
-          <figure>
-            <img src="home-android.jpg" alt="Einstellungen mit dem Button „Zum Home-Bildschirm hinzufügen“ und den Schritten für Android" width="640" height="1386" />
-            <figcaption>Android</figcaption>
-          </figure>
-        </div>
       </section>
 
       <section>
         <h2><span>3</span>App vom Home-Bildschirm öffnen</h2>
         <p>Schließe den Browser. Öffne die App über das neue Symbol mit dem Haus auf dem Home-Bildschirm und tippe auf <strong>„Los geht's"</strong>.</p>
+        <img src="3-los-gehts.jpg" alt="Startbildschirm der App, der große Button „Los geht's“ ist rot markiert" width="640" height="1386" />
         <p class="note">Wichtig: Richte die App erst hier ein, nicht vorher im Browser. Auf dem iPhone merkt sich die App vom Home-Bildschirm ihre Daten getrennt vom Browser.</p>
       </section>
 
       <section>
         <h2><span>4</span>Freigaben erteilen</h2>
-        <p>Tippe auf <strong>„Standort erlauben"</strong> und danach auf <strong>„Kompass erlauben"</strong>. Das Telefon fragt jeweils nach: dort „Erlauben" wählen. Beide Punkte zeigen dann ein grünes ✓. Tippe auf „Weiter".</p>
+        <p>Tippe auf <strong>„Standort erlauben"</strong> und danach auf <strong>„Kompass erlauben"</strong>. Das Telefon fragt jeweils nach: dort „Erlauben" wählen.</p>
+        <img src="4-freigaben.jpg" alt="Bildschirm „Freigaben“, die Buttons „Standort erlauben“ und „Kompass erlauben“ sind rot markiert" width="640" height="1386" />
+        <p>Hinter beiden Punkten steht jetzt ein grünes <strong>✓ erlaubt</strong>. Tippe auf <strong>„Weiter"</strong>.</p>
+        <img src="4-freigaben-erlaubt.jpg" alt="Bildschirm „Freigaben“, Standort und Kompass sind erlaubt, der Button „Weiter“ ist rot markiert" width="640" height="1386" />
         <p class="note">Hast du versehentlich abgelehnt, zeigt die App an dieser Stelle, wie du die Freigabe nachholst.</p>
-        <img src="freigaben.jpg" alt="Bildschirm „Freigaben“: Standort und Kompass sind mit einem grünen Haken als erlaubt markiert" width="640" height="1386" />
       </section>
 
       <section>
         <h2><span>5</span>Zuhause festlegen</h2>
-        <p>Stell dich draußen vor den Eingang der Unterkunft und tippe auf <strong>„Hier ist mein Zuhause"</strong>. Die App speichert den Standort und trägt die Adresse ein. Prüfe die Adresse, korrigiere sie bei Bedarf und tippe auf „Adresse speichern". Ganz unten auf <strong>„Fertig"</strong> tippen.</p>
+        <p>Stell dich draußen vor den Eingang der Unterkunft und tippe auf <strong>„Hier ist mein Zuhause"</strong>. Das dauert etwa zehn Sekunden.</p>
+        <img src="5-zuhause.jpg" alt="Einstellungen, der gelbe Button „Hier ist mein Zuhause“ ist rot markiert" width="640" height="1386" />
+        <p>Die App hat den Standort gespeichert und die Adresse eingetragen. Prüfe die Adresse. Stimmt sie nicht, tippe in das Feld, korrigiere sie und tippe auf <strong>„Adresse speichern"</strong>.</p>
+        <img src="5-zuhause-gespeichert.jpg" alt="Einstellungen mit gespeichertem Standort und eingetragener Adresse, der Button „Adresse speichern“ ist rot markiert" width="640" height="1386" />
         <p class="note">Die Adresse im Bild ist ein Beispiel. Auf dem iPhone heißt das Feld „Adresse für Apple Karten".</p>
-        <img src="zuhause.jpg" alt="Einstellungen: Der Standort von Zuhause ist gespeichert, darunter steht die ermittelte Adresse" width="640" height="1386" />
+        <p>Wische ganz nach unten und tippe auf <strong>„Fertig"</strong>.</p>
+        <img src="5-fertig.jpg" alt="Unteres Ende der Einstellungen, der gelbe Button „Fertig“ ist rot markiert" width="640" height="1386" />
       </section>
 
       <section>
         <h2><span>6</span>Fertig</h2>
         <p>Ab jetzt genügt ein Tipp auf <strong>„Nach Hause"</strong>. Die App zeigt mit einem Pfeil die Richtung und sagt die Entfernung an.</p>
+        <img src="6-nach-hause.jpg" alt="Startbildschirm nach der Einrichtung, der große Button „Nach Hause“ ist rot markiert" width="640" height="1386" />
         <ul>
           <li><strong>Auf der Piste:</strong> zeigt den Weg nach Hause über Pisten und Lifte. Schaltet sich auf dem Berg von selbst ein.</li>
           <li><strong>Zum Lift:</strong> führt zu einem Lift in Val Thorens.</li>
           <li><strong>Ton an/aus:</strong> schaltet Startton und Ansagen stumm.</li>
         </ul>
-        <img src="fertig.jpg" alt="Startbildschirm nach der Einrichtung mit dem großen Button „Nach Hause“" width="640" height="1386" />
       </section>
 
       <p class="note">Pfeil und Wege sind eine Hilfe aus Kartendaten und kennen keine gesperrten Pisten. Die App ersetzt weder Pistenregeln noch Notruf: im Notfall 112.</p>

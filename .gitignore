@@ -3,3 +3,5 @@ dist
 dev-dist
 data-raw/overpass.json
 .env*
+.DS_Store
+.claude/
