@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import data from './data/valthorens.json';
+import { routeSentence, routeToLift } from './route';
+
+const village = { lat: 45.2979, lon: 6.5801 };
+const lift = (name: string) => data.lifts.find((l) => l.n === name)!;
+const bottom = (name: string) => ({ lat: (lift(name).e as number[])[0], lon: (lift(name).e as number[])[1] });
+
+describe('routeToLift', () => {
+  it('reaches Cime Caron from the village via the Caron gondola', () => {
+    const r = routeToLift(village, lift('Cime Caron').id)!;
+    expect(r.lifts).toEqual(['Gondel Caron']);
+    expect(r.steps[r.steps.length - 1]).toEqual({ kind: 'lift', label: 'Gondel Caron', colour: undefined });
+    expect(r.line.length).toBeGreaterThan(10);
+  });
+
+  it('needs no lift to ski down from the Moraine valley station to Pionniers', () => {
+    const r = routeToLift(bottom('Moraine'), lift('Pionniers').id)!;
+    expect(r.lifts).toEqual([]);
+    expect(r.steps.every((s) => s.kind === 'piste')).toBe(true);
+  });
+
+  it('returns an empty route when already at the station', () => {
+    const r = routeToLift(bottom('Pionniers'), lift('Pionniers').id)!;
+    expect(r.steps).toEqual([]);
+  });
+
+  it('avoids black pistes where an easier way exists', () => {
+    const r = routeToLift(village, lift('Moraine').id)!;
+    expect(r.steps.some((s) => s.colour === 'schwarz')).toBe(false);
+  });
+
+  it('returns null far away from any piste', () => {
+    expect(routeToLift({ lat: 48.137, lon: 11.575 }, lift('Pionniers').id)).toBeNull();
+  });
+
+  it('connects almost every pair of lifts', () => {
+    const lifts = data.lifts.filter((l) => l.t !== 'Förderband');
+    let found = 0;
+    let total = 0;
+    for (const a of lifts) {
+      for (const b of lifts) {
+        if (a === b) continue;
+        total++;
+        if (routeToLift({ lat: (a.e as number[])[0], lon: (a.e as number[])[1] }, b.id)) found++;
+      }
+    }
+    expect(found / total).toBeGreaterThan(0.95);
+  });
+});
+
+describe('routeSentence', () => {
+  it('names the lifts in order', () => {
+    expect(routeSentence({ steps: [], line: [], lifts: [] })).toBe('Du kommst ohne weiteren Lift dorthin.');
+    expect(routeSentence({ steps: [], line: [], lifts: ['Gondel Caron'] })).toBe('Der Weg führt über einen Lift: Gondel Caron.');
+    expect(routeSentence({ steps: [], line: [], lifts: ['Gondel Cairn', 'Sessellift Plein Sud'] })).toBe(
+      'Der Weg führt über 2 Lifte: Gondel Cairn, dann Sessellift Plein Sud.',
+    );
+  });
+});

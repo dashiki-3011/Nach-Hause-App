@@ -28,6 +28,12 @@ Die App braucht eine HTTPS-Adresse, sonst liefert iOS weder Standort noch Kompas
 - **Pisten und Lifte:** liegen in `src/data/valthorens.json` (Val Thorens samt Orelle und dem oberen Teil von Les Menuires, © OpenStreetMap-Mitwirkende, ODbL). Zum Aktualisieren die Abfrage aus `scripts/build-data.mjs` ausführen, als `data-raw/overpass.json` speichern, dann `npm run data`. Die Talstation jedes Lifts wird über die Höhe beider Enden bestimmt; vor Ort stichprobenartig mit dem Pistenplan vergleichen.
 - **Icon:** `public/icon.svg` bearbeiten, dann `npm run assets`.
 
+## Weg zum Lift
+
+Bei einem Lift als Ziel schlägt die App vor, über welche Pisten und Lifte man dorthin kommt (`src/route.ts`). Pisten werden bergab befahren, Lifte von der Tal- zur Bergstation; leichte Pisten werden bevorzugt, schwarze nur genommen, wenn es keinen anderen Weg gibt. Der Vorschlag stammt aus OpenStreetMap-Daten und kennt keine Sperrungen.
+
+Auf Android öffnet der Routen-Button Google Maps, sonst Apple Karten.
+
 ## Grenzen
 
 Der Pfeil zeigt die Luftlinie, nicht den Weg. Standort gibt es auf iOS nur, solange die App im Vordergrund ist. Die App ersetzt weder Pistenregeln noch Notruf (112).

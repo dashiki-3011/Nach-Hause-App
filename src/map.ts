@@ -19,6 +19,7 @@ export class PisteMap {
   private readonly here: L.CircleMarker;
   private readonly accuracy: L.Circle;
   private readonly targetLayer = L.layerGroup();
+  private readonly routeLayer = L.layerGroup();
   private target: LatLon | null = null;
   private position: LatLon | null = null;
   private touchedAt = 0;
@@ -43,9 +44,19 @@ export class PisteMap {
       L.polyline(l.line, { color: '#222222', weight: 2.5, dashArray: '8 6', interactive: false }).addTo(this.map);
     }
 
+    this.routeLayer.addTo(this.map);
     this.targetLayer.addTo(this.map);
     this.accuracy = L.circle([0, 0], { radius: 0, color: '#1f6fe5', weight: 1, fillOpacity: 0.12, interactive: false });
     this.here = L.circleMarker([0, 0], { radius: 10, color: '#ffffff', weight: 3, fillColor: '#1f6fe5', fillOpacity: 1, interactive: false });
+
+    // The map shrinks or grows when other parts of the screen appear (e.g. the route list).
+    if ('ResizeObserver' in window) {
+      new ResizeObserver(() => {
+        if (!el.offsetWidth) return;
+        this.map.invalidateSize();
+        if (Date.now() - this.touchedAt > FOLLOW_PAUSE_MS) this.fit();
+      }).observe(el);
+    }
 
     const touched = () => (this.touchedAt = Date.now());
     this.map.on('dragstart', touched);
@@ -59,6 +70,7 @@ export class PisteMap {
     this.position = null;
     this.touchedAt = 0;
     this.targetLayer.clearLayers();
+    this.routeLayer.clearLayers();
     this.here.remove();
     this.accuracy.remove();
     L.marker([target.lat, target.lon], {
@@ -76,6 +88,15 @@ export class PisteMap {
     this.here.bringToFront();
     // Keep both in view unless the user just moved the map themselves.
     if (first || Date.now() - this.touchedAt > FOLLOW_PAUSE_MS) this.fit();
+  }
+
+  /** Highlights the suggested way to the target, or removes it with null. */
+  setRoute(line: [number, number][] | null): void {
+    this.routeLayer.clearLayers();
+    if (!line || line.length < 2) return;
+    L.polyline(line, { color: '#111111', weight: 11, opacity: 0.55, interactive: false }).addTo(this.routeLayer);
+    L.polyline(line, { color: '#ffd166', weight: 6, interactive: false }).addTo(this.routeLayer);
+    this.here.bringToFront();
   }
 
   /** Call after the map container became visible or changed size. */

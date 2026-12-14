@@ -45,9 +45,19 @@ export function hasHome(h: Home): boolean {
   return hasCoords(h) || !!h.address?.trim();
 }
 
-/** Apple Maps walking route. The address is preferred: bare coordinates resolve unreliably. */
-export function appleMapsUrl(h: Home): string | null {
+export type MapsApp = 'apple' | 'google';
+
+/** Android phones get Google Maps, everything else Apple Maps. */
+export function mapsAppFor(userAgent: string): MapsApp {
+  return /android/i.test(userAgent) ? 'google' : 'apple';
+}
+
+/** Walking route in the phone's maps app. The address is preferred: bare coordinates resolve unreliably in Apple Maps. */
+export function mapsUrl(h: Home, app: MapsApp): string | null {
   const address = h.address?.trim().replace(/\s*\n\s*/g, ', ');
   const dest = address || (hasCoords(h) ? `${h.lat},${h.lon}` : null);
-  return dest ? `https://maps.apple.com/?daddr=${encodeURIComponent(dest)}&dirflg=w` : null;
+  if (!dest) return null;
+  return app === 'google'
+    ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}&travelmode=walking`
+    : `https://maps.apple.com/?daddr=${encodeURIComponent(dest)}&dirflg=w`;
 }

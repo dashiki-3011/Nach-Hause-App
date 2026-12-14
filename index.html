@@ -58,6 +58,11 @@
         <p id="warning" role="alert" hidden></p>
         <button id="btn-fix-perm" class="btn primary" type="button" hidden>Standort erlauben – so geht's</button>
         <p id="status" class="hint"></p>
+        <div id="route" class="card" hidden>
+          <h3>Weg zum Lift</h3>
+          <ol id="route-steps"></ol>
+          <p class="hint small">Vorschlag aus Kartendaten, ohne Gewähr. Gesperrte Pisten und Lifte kennt die App nicht.</p>
+        </div>
         <a id="btn-maps" class="btn primary" target="_blank" rel="noopener">Route in Apple Karten</a>
         <div class="row">
           <button id="btn-mute-nav" class="btn mute" type="button"></button>
@@ -109,7 +114,7 @@
           <p id="set-home-msg" class="hint" role="status"></p>
         </div>
         <div class="card">
-          <h3><label for="address">Adresse für Apple Karten</label></h3>
+          <h3><label id="address-label" for="address">Adresse für Apple Karten</label></h3>
           <p class="hint small">Wird bei „Hier ist mein Zuhause" automatisch aus dem Standort ermittelt und lässt sich hier korrigieren.</p>
           <textarea id="address" rows="3" autocomplete="street-address" placeholder="Straße und Hausnummer, PLZ Ort, Land"></textarea>
           <button id="btn-save-address" class="btn" type="button">Adresse speichern</button>

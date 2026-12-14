@@ -397,3 +397,41 @@ textarea {
   text-align: left;
   white-space: pre-line;
 }
+
+/* Route to a lift */
+#route[hidden] {
+  display: none;
+}
+
+#route-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#route-steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#route-steps li.lift {
+  font-weight: 750;
+  font-size: 1.1rem;
+}
+
+#route-steps li.piste {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+#route-steps .dot {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  outline: 2px solid rgba(255, 255, 255, 0.7);
+}

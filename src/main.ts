@@ -4,13 +4,16 @@ import { bearingDeg, compassPhrase, distanceM, formatDistance, relativeAngle, re
 import { liftsByDistance, lifts, matchesLift, type Lift } from './lifts';
 import { PisteMap } from './map';
 import { lookupAddress } from './geocode';
+import { routeSentence, routeToLift, type Route } from './route';
 import { requestCompass, watchCompass, type CompassPermission } from './sensors';
 import { say, silence, unlock } from './sound';
-import { appleMapsUrl, hasCoords, hasHome, loadSettings, saveSettings } from './store';
+import { hasCoords, hasHome, loadSettings, mapsAppFor, mapsUrl, saveSettings } from './store';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
 const settings = loadSettings();
+const mapsApp = mapsAppFor(navigator.userAgent);
+const mapsName = mapsApp === 'google' ? 'Google Maps' : 'Apple Karten';
 const GEO_OPTIONS: PositionOptions = { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 };
 
 // ---------- screens ----------
@@ -48,6 +51,8 @@ function toggleMute(): void {
 interface Target extends LatLon {
   name: string;
   kind: 'home' | 'lift';
+  /** Set for lifts: lets the app suggest which lifts lead there. */
+  liftId?: number;
 }
 
 interface Fix extends LatLon {
@@ -63,6 +68,9 @@ const POOR_ACCURACY_M = 100;
 let navActive = false;
 let target: Target | null = null;
 let pisteMap: PisteMap | null = null;
+let route: Route | null = null;
+let routeFrom: LatLon | null = null;
+let routeSpoken = false;
 let navStartedAt = 0;
 let fix: Fix | null = null;
 let geoDenied = false;
@@ -108,12 +116,17 @@ function startNav(to: Target | null): void {
   course = null;
   courseAnchor = null;
   announcer = new Announcer();
+  route = null;
+  routeFrom = null;
+  routeSpoken = false;
+  renderRoute();
 
-  // Apple Maps only knows roads: offered for home, not for lifts.
-  const url = !to || to.kind === 'home' ? appleMapsUrl(settings.home) : null;
+  // Maps apps only know roads: offered for home, not for lifts.
+  const url = !to || to.kind === 'home' ? mapsUrl(settings.home, mapsApp) : null;
   const maps = $<HTMLAnchorElement>('btn-maps');
   maps.hidden = !url;
   if (url) maps.href = url;
+  maps.textContent = `Route in ${mapsName}`;
 
   $('nav-title').textContent = to?.name ?? 'Zuhause';
   $('view-toggle').hidden = !to;
@@ -155,6 +168,7 @@ function onPosition(p: GeolocationPosition): void {
   const here = { lat: p.coords.latitude, lon: p.coords.longitude };
   fix = { ...here, accuracy: p.coords.accuracy, at: now };
   geoDenied = false;
+  updateRoute(here, p.coords.accuracy);
   if (mapVisible()) pisteMap?.setPosition(here, p.coords.accuracy);
 
   // Direction of travel as a second source next to the compass.
@@ -193,10 +207,58 @@ function tick(): void {
     const h = currentHeading(now);
     // Give the compass a moment so the first announcement can say "rechts von dir" instead of "im Norden".
     if (!h && compassPermission !== 'denied' && now - navStartedAt < 3000) return renderNav();
-    const text = announcer.update(now, distanceM(fix, target), bearing, h ? relativeAngle(bearing, h.heading) : null);
+    let text = announcer.update(now, distanceM(fix, target), bearing, h ? relativeAngle(bearing, h.heading) : null);
+    // The first announcement for a lift also names the lifts on the way.
+    if (text && route && !routeSpoken && text !== 'Du bist angekommen.') {
+      routeSpoken = true;
+      text += ` ${routeSentence(route)}`;
+    }
     if (text && !settings.muted) say(text);
   }
   renderNav();
+}
+
+const ROUTE_COLOURS: Record<string, string> = { grün: '#2e9d48', blau: '#1f6fe5', rot: '#d92b2b', schwarz: '#111111' };
+
+/** Recomputes the way to a lift on the first fix and after every 150 m of movement. */
+function updateRoute(here: LatLon, accuracy: number): void {
+  if (!target || target.liftId === undefined || accuracy > POOR_ACCURACY_M) return;
+  if (routeFrom && distanceM(routeFrom, here) < 150) return;
+  routeFrom = here;
+  route = routeToLift(here, target.liftId);
+  renderRoute();
+  if (mapVisible()) pisteMap?.setRoute(route?.line ?? null);
+}
+
+function renderRoute(): void {
+  const box = $('route');
+  const list = $('route-steps');
+  box.hidden = !target || target.liftId === undefined || !routeFrom;
+  if (box.hidden) return;
+
+  const item = (cls: string, text: string, colour?: string) => {
+    const li = document.createElement('li');
+    li.className = cls;
+    if (colour) {
+      const dot = document.createElement('span');
+      dot.className = 'dot';
+      dot.style.background = colour;
+      li.append(dot);
+    }
+    li.append(text);
+    return li;
+  };
+
+  if (!route) {
+    list.replaceChildren(item('piste', 'Von hier ist in den Kartendaten kein Weg über Pisten und Lifte zu finden. Der Pfeil zeigt die Richtung.'));
+    return;
+  }
+  const items = route.steps.map((s) =>
+    s.kind === 'lift' ? item('lift', `🚡 ${s.label}`) : item('piste', s.colour ? `${s.label} (${s.colour})` : s.label, s.colour ? ROUTE_COLOURS[s.colour] : '#7a7a7a'),
+  );
+  items.push(item('lift', `🏁 ${target!.name}`));
+  if (!route.lifts.length) items.unshift(item('piste', 'Ohne weiteren Lift erreichbar:'));
+  list.replaceChildren(...items);
 }
 
 function mapVisible(): boolean {
@@ -214,6 +276,7 @@ function applyView(): void {
   if (!map || !target) return;
   pisteMap ??= new PisteMap($('map'));
   pisteMap.setTarget(target, target.kind === 'home' ? '🏠' : '🚡');
+  pisteMap.setRoute(route?.line ?? null);
   if (fix) pisteMap.setPosition(fix, fix.accuracy);
   pisteMap.shown();
 }
@@ -265,7 +328,7 @@ function renderNav(): void {
 
   if (!target) {
     warn(null);
-    paint('', '', '', 'Für den Pfeil fehlt der gespeicherte Standort von Zuhause. Die Route gibt es in Apple Karten.');
+    paint('', '', '', `Für den Pfeil fehlt der gespeicherte Standort von Zuhause. Die Route gibt es in ${mapsName}.`);
     return;
   }
 
@@ -327,7 +390,7 @@ let liftWatchId: number | null = null;
 let liftsFrom: LatLon | null = null;
 
 function liftTarget(l: Lift): Target {
-  return { name: l.name, kind: 'lift', lat: l.lat, lon: l.lon };
+  return { name: l.name, kind: 'lift', lat: l.lat, lon: l.lon, liftId: l.id };
 }
 
 function openLifts(): void {
@@ -610,5 +673,6 @@ $('btn-back').addEventListener('click', () => {
   show('home');
 });
 
+$('address-label').textContent = `Adresse für ${mapsName}`;
 renderHome();
 renderMute();
